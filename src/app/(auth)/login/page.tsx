@@ -18,28 +18,18 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-[#fbfaed] text-[#1a1a1a] lg:grid-cols-2">
       <section className="hidden p-2 lg:flex" aria-label="Présentation JobAI">
-        <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-3xl bg-primary px-14 py-12 text-[#fffff0]">
-          <div className="pointer-events-none absolute inset-0 opacity-45">
-            <div className="absolute inset-x-[-8%] top-24 h-px bg-white/24" />
-            <div className="absolute inset-x-[-8%] top-[48%] h-px bg-white/16" />
-            <div className="absolute left-[18%] top-[-18%] h-[55rem] w-[55rem] rounded-full border border-white/10" />
-            <div className="absolute right-[-22rem] bottom-[-14rem] h-[44rem] w-[44rem] rounded-full border border-white/10" />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.10)_1px,transparent_1px),linear-gradient(rgba(255,255,255,0.10)_1px,transparent_1px)] bg-[size:78px_78px]" />
-          </div>
-
+        <div className="relative w-full overflow-hidden rounded-3xl bg-primary px-14 py-12 text-[#fffff0]">
           <Link aria-label="Accueil JobAI" className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
             <JobAIMark className="h-8 w-8 text-[#fffff0]" />
             <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#fffff0]">JobAI</span>
           </Link>
 
-          <div className="relative z-10 space-y-6">
-            <h1 className="m-0 max-w-[620px] text-[76px] font-medium leading-[0.98] tracking-[-0.04em] text-[#fffff0]">
-              Votre carrière mérite un copilote précis.
-            </h1>
-            <p className="m-0 max-w-[430px] text-[16px] leading-[1.5] text-[#fffff0]/75">
-              Structurez votre recherche, préparez vos dossiers et gardez le contrôle à chaque étape.
-            </p>
-          </div>
+          <h1 className="absolute left-14 top-[41.5%] z-10 m-0 max-w-[590px] text-[76px] font-medium leading-[0.98] tracking-[-0.04em] text-[#fffff0]">
+            Votre carrière mérite un copilote précis.
+          </h1>
+          <p className="absolute bottom-12 left-14 z-10 m-0 max-w-[430px] text-[16px] leading-[1.5] text-[#fffff0]/75">
+            Structurez votre recherche, préparez vos dossiers et gardez le contrôle à chaque étape.
+          </p>
         </div>
       </section>
 
