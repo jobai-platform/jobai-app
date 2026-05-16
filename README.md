@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JobAI Frontend
 
-## Getting Started
+Next.js App Router frontend for JobAI, a Swiss Sovereign AI career-agent platform.
 
-First, run the development server:
+## Stack
+
+- Next.js 15 App Router
+- React 19
+- TypeScript strict
+- Tailwind CSS design tokens
+- Vitest, Testing Library
+- Playwright smoke tests
+- Storybook
+- Sentry dependency installed, initialization pending real DSN
+
+## Architecture
+
+The frontend uses Clean Architecture adapted to React:
+
+- `src/domain`: product types and repository contracts.
+- `src/application`: use cases.
+- `src/infrastructure`: adapters and current fake repositories.
+- `src/presentation`: routes-facing layouts, pages, and forms.
+- `src/shared`: design system, utilities, config, composition root.
+
+Backend calls are not wired yet. Current pages use typed fake repositories so the UI can evolve without promising unavailable integrations.
+
+## Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
 pnpm dev
-# or
-bun dev
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm e2e
+pnpm build
+pnpm storybook
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The dev server binds to [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## MVP Skeleton
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Landing page
+- Login and registration screens
+- Protected `/app` shell
+- Candidate profile skeleton
+- SearchAgent skeleton
+- Initial UI primitives: Button, Card, Input, Badge, StatusChip
 
-## Learn More
+## Verification
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm check
+pnpm build
+pnpm e2e
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Install Playwright browsers once if needed:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm exec playwright install chromium
+```
 
-## Deploy on Vercel
+## Product Principles
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Swiss Sovereign AI
+- Security-first
+- LPD/FINMA-aware posture
+- User-controlled agentic workflow
+- Quality over application volume

@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/.pnpm-store
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,6 +13,9 @@
 
 # testing
 /coverage
+/playwright-report
+/storybook-static
+/test-results
 
 # next.js
 /.next/
@@ -23,6 +27,9 @@
 # misc
 .DS_Store
 *.pem
+.idea/
+.claude/settings.local.json
+.storybook/settings.json
 
 # debug
 npm-debug.log*

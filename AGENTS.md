@@ -1,5 +1,12 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# JobAI Frontend Agent Notes
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+- Do not edit the backend repository from here.
+- Frontend stack: Next.js App Router, React, TypeScript strict, Tailwind CSS, Vitest, Testing Library, Playwright, Storybook.
+- Package manager: pnpm.
+- Architecture: pragmatic Clean Architecture.
+  - `src/domain`: entities and repository contracts.
+  - `src/application`: use cases.
+  - `src/infrastructure`: API adapters and fakes.
+  - `src/presentation`: layouts, page components, forms.
+  - `src/shared`: design system, utilities, config, composition root.
+- Product posture: Swiss Sovereign AI, security-first, user-controlled workflows, quality over mass auto-apply.

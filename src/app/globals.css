@@ -1,26 +1,163 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-background: 247 250 255;
+  --color-foreground: 7 18 38;
+  --color-muted: 232 238 248;
+  --color-muted-foreground: 80 94 120;
+  --color-border: 198 210 232;
+  --color-card: 255 255 255;
+  --color-primary: 0 78 255;
+  --color-primary-foreground: 255 255 255;
+  --color-accent: 0 208 169;
+  --color-success: 0 150 109;
+  --color-warning: 222 132 0;
+  --color-danger: 210 49 65;
+  --grid-line: 20 86 180;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root[data-theme="dark"] {
+  --color-background: 5 7 10;
+  --color-foreground: 241 245 249;
+  --color-muted: 17 24 39;
+  --color-muted-foreground: 148 163 184;
+  --color-border: 51 65 85;
+  --color-card: 11 15 28;
+  --color-primary: 0 78 255;
+  --color-primary-foreground: 255 255 255;
+  --color-accent: 51 235 194;
+  --color-success: 13 185 125;
+  --color-warning: 245 158 11;
+  --color-danger: 248 113 113;
+  --grid-line: 51 79 143;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: rgb(var(--color-background));
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+  background:
+    linear-gradient(rgb(var(--color-background) / 0.92), rgb(var(--color-background) / 0.98)),
+    linear-gradient(90deg, rgb(var(--grid-line) / 0.07) 1px, transparent 1px),
+    linear-gradient(rgb(var(--grid-line) / 0.07) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  color: rgb(var(--color-foreground));
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgb(var(--color-primary) / 0.18);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@keyframes jobai-card-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  45% {
+    transform: translateY(10px) rotate(1.8deg);
+  }
+  70% {
+    transform: translateY(4px) rotate(0.4deg);
+  }
+}
+
+@keyframes jobai-profile-cycle {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  8%,
+  27% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  35%,
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@keyframes jobai-scan {
+  0%,
+  100% {
+    width: 3.8rem;
+  }
+  50% {
+    width: 5.8rem;
+  }
+}
+
+@keyframes jobai-shimmer {
+  0% {
+    transform: translateX(-150%) skewX(-10deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.4;
+  }
+  42%,
+  100% {
+    transform: translateX(300%) skewX(-10deg);
+    opacity: 0;
+  }
+}
+
+.jobai-hanging-card {
+  animation: jobai-card-float 5.8s ease-in-out infinite;
+  transform-origin: 50% -80px;
+}
+
+.jobai-profile-slide {
+  animation: jobai-profile-cycle 6.6s ease-in-out infinite;
+  opacity: 0;
+}
+
+.jobai-scan-line {
+  animation: jobai-scan 2.6s ease-in-out infinite;
+}
+
+.jobai-card-shimmer {
+  animation: jobai-shimmer 6.6s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.28) 50%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobai-hanging-card,
+  .jobai-profile-slide,
+  .jobai-card-shimmer,
+  .jobai-scan-line {
+    animation: none;
+  }
+
+  .jobai-profile-slide:first-child {
+    opacity: 1;
+  }
 }
