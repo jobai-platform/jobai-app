@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Connexion | JobAI",
+  title: "Connexion | Sovrum",
   description:
-    "Connectez-vous à JobAI pour structurer votre recherche, préparer vos dossiers et garder le contrôle de vos candidatures.",
+    "Connecte-toi à Sovrum pour configurer ton agent IA souverain et garder le contrôle de tes candidatures.",
 };
 
 const authProviders = [
@@ -17,28 +17,28 @@ const authProviders = [
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-[#fbfaed] text-[#1a1a1a] lg:grid-cols-2">
-      <section className="hidden p-2 lg:flex" aria-label="Présentation JobAI">
+      <section className="hidden p-2 lg:flex" aria-label="Présentation Sovrum">
         <div className="relative w-full overflow-hidden rounded-3xl bg-primary px-14 py-12 text-[#fffff0]">
-          <Link aria-label="Accueil JobAI" className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
-            <JobAIMark className="h-8 w-8 text-[#fffff0]" />
-            <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#fffff0]">JobAI</span>
+          <Link aria-label="Accueil Sovrum" className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
+            <SovrumMark className="h-8 w-8 text-[#fffff0]" />
+            <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#fffff0]">Sovrum</span>
           </Link>
 
           <h1 className="absolute left-14 top-[41.5%] z-10 m-0 max-w-[590px] text-[76px] font-medium leading-[0.98] tracking-[-0.04em] text-[#fffff0]">
-            Votre carrière mérite un copilote précis.
+            Ton prochain poste sans diffuser ton CV.
           </h1>
           <p className="absolute bottom-12 left-14 z-10 m-0 max-w-[430px] text-[16px] leading-[1.5] text-[#fffff0]/75">
-            Structurez votre recherche, préparez vos dossiers et gardez le contrôle à chaque étape.
+            Configure ton agent de recherche, prépare tes dossiers et garde la validation finale à chaque étape.
           </p>
         </div>
       </section>
 
       <section className="relative flex items-center justify-center px-6 py-12 sm:px-10">
         <div className="absolute right-6 top-6 inline-flex items-center gap-2 text-[12px] text-[#606060] sm:right-10 sm:top-8 sm:gap-2.5 sm:text-[13.5px]">
-          <span>Vous êtes recruteur ?</span>
+          <span>Vous représentez un OCE ?</span>
           <a
             className="inline-flex items-center gap-1.5 border-b border-[#1a1a1a] pb-px font-medium tracking-[-0.01em] text-[#1a1a1a] transition hover:text-primary"
-            href="mailto:contact@jobai.ch"
+            href="mailto:support@sovrum.ch?subject=Pilot%20OCE%20Sovrum"
           >
             Contacter l&apos;équipe
             <ArrowRight aria-hidden="true" className="h-3 w-3 text-[#606060]" />
@@ -46,9 +46,9 @@ export default function LoginPage() {
         </div>
 
         <div className="flex w-full max-w-[360px] flex-col">
-          <Link aria-label="Accueil JobAI" className="mb-10 inline-flex w-fit items-center gap-3 lg:hidden" href="/">
-            <JobAIMark className="h-8 w-8 text-[#1a1a1a]" />
-            <span className="text-[17px] font-semibold tracking-[-0.02em]">JobAI</span>
+          <Link aria-label="Accueil Sovrum" className="mb-10 inline-flex w-fit items-center gap-3 lg:hidden" href="/">
+            <SovrumMark className="h-8 w-8 text-[#1a1a1a]" />
+            <span className="text-[17px] font-semibold tracking-[-0.02em]">Sovrum</span>
           </Link>
 
           <div className="mb-3.5 inline-flex items-center gap-[7px] font-mono text-[10.5px] uppercase tracking-[0.16em] text-primary">
@@ -56,10 +56,10 @@ export default function LoginPage() {
             Pour candidats
           </div>
           <h2 className="m-0 text-[30px] font-medium leading-[1.15] tracking-[-0.02em] text-[#1a1a1a]">
-            Bienvenue sur JobAI
+            Bienvenue sur Sovrum
           </h2>
           <p className="mt-3 text-[15px] text-[#606060]">
-            Connectez-vous ou créez un compte pour démarrer.
+            Connecte-toi ou crée un compte pour démarrer.
           </p>
 
           <div className="relative mt-[22px]">
@@ -71,7 +71,7 @@ export default function LoginPage() {
             <button
               className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full border border-primary bg-primary px-4 py-[13px] text-[14.5px] font-medium tracking-[-0.01em] text-[#fffff0] opacity-70 transition-colors"
               disabled
-              title="Connexion LinkedIn à brancher à l'API auth"
+              title="Connexion LinkedIn indisponible pendant la phase pilote"
               type="button"
             >
               <LinkedInMark className="h-[17px] w-[17px] text-[#fffff0]" />
@@ -80,7 +80,7 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-[18px] text-left text-[12px] leading-[1.55] text-[#a19d92]">
-            En continuant, vous acceptez nos{" "}
+            En continuant, tu acceptes nos{" "}
             <Link className="text-[#606060] underline transition hover:text-[#1a1a1a]" href="/legal/terms-of-service">
               Conditions
             </Link>{" "}
@@ -106,7 +106,7 @@ export default function LoginPage() {
                 className="inline-flex h-[52px] w-[56px] cursor-not-allowed items-center justify-center rounded-[10px] border border-transparent bg-transparent opacity-60 transition-colors hover:border-[#ede9dc] hover:bg-[#fcfbed]"
                 disabled
                 key={label}
-                title={`${label} à brancher à l'API auth`}
+                title={`${label} indisponible pendant la phase pilote`}
                 type="button"
               >
                 <Icon className="h-[27px] w-[27px]" />
@@ -119,13 +119,13 @@ export default function LoginPage() {
   );
 }
 
-function JobAIMark({ className }: { className?: string }) {
+function SovrumMark({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 32 32">
       <circle cx="16" cy="16" r="14.5" stroke="currentColor" strokeOpacity="0.45" />
       <circle cx="16" cy="16" r="10.5" fill="currentColor" fillOpacity="0.1" />
       <path
-        d="M18.2 8.4v10.9c0 3-1.8 4.6-4.4 4.6-1.6 0-2.9-.6-3.8-1.6l1.7-2.1c.6.6 1.2.9 2 .9 1.1 0 1.8-.7 1.8-2V8.4h2.7Z"
+        d="M20.8 10.5c-1.1-.7-2.6-1.2-4.1-1.2-1.7 0-2.8.6-2.8 1.7 0 1.2 1.4 1.5 3.4 2 2.6.6 5.1 1.6 5.1 4.8 0 3.5-2.8 5.6-6.7 5.6-2.3 0-4.6-.7-6.1-1.9l1.3-2.5c1.2.9 3.1 1.6 4.8 1.6 1.9 0 3.1-.8 3.1-2.1 0-1.2-1.2-1.6-3.5-2.1-2.7-.6-5-1.6-5-4.9 0-3 2.4-5 6.2-5 2.1 0 4 .6 5.3 1.4l-1 2.6Z"
         fill="currentColor"
       />
     </svg>
