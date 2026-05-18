@@ -56,6 +56,20 @@ const organizationJsonLd = {
     "Plateforme IA souveraine de recherche d'emploi en Suisse, conforme nLPD.",
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var mode = window.localStorage.getItem('jobai-theme-mode') || 'system';
+    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+    var resolved = mode === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : mode;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+  } catch (_) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -64,6 +78,7 @@ export default function RootLayout({
   return (
     <html lang="fr-CH" className="h-full antialiased" suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
           type="application/ld+json"

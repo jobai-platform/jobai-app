@@ -10,9 +10,9 @@ const options: Array<{
   label: string;
   icon: typeof SunMedium;
 }> = [
-  { mode: "system", label: "System", icon: LaptopMinimal },
-  { mode: "light", label: "Light", icon: SunMedium },
-  { mode: "dark", label: "Dark", icon: MoonStar },
+  { mode: "system", label: "Système", icon: LaptopMinimal },
+  { mode: "light", label: "Clair", icon: SunMedium },
+  { mode: "dark", label: "Sombre", icon: MoonStar },
 ];
 
 export function ThemeToggle() {
