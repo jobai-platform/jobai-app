@@ -219,7 +219,7 @@ const footerGroups = [
 
 export function HomePage() {
   return (
-    <main className="bg-[#050507]">
+    <main className="marketing-page">
       <section className="relative z-10 mx-3 overflow-visible rounded-[1.75rem] bg-primary text-primary-foreground sm:mx-4 lg:mx-6">
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem] opacity-50">
           <div className="absolute inset-x-[-10%] top-24 h-px bg-white/25" />
@@ -398,7 +398,7 @@ export function HomePage() {
 
       </section>
 
-      <section className="relative z-20 -mt-40 overflow-hidden border-b border-white/5 px-4 pb-14 pt-28 sm:px-6 lg:-mt-48 lg:px-8 lg:pt-32">
+      <section className="marketing-section-shell relative z-20 -mt-40 overflow-hidden border-b px-4 pb-14 pt-28 sm:px-6 lg:-mt-48 lg:px-8 lg:pt-32">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-52 bg-[radial-gradient(circle_at_50%_0%,rgba(0,78,255,0.30),transparent_62%)]" />
         <div className="relative mx-auto max-w-7xl">
           <div className="mb-6 flex flex-col gap-2 text-white sm:flex-row sm:items-end sm:justify-between">
@@ -406,7 +406,7 @@ export function HomePage() {
               <Badge className="border-white/20 bg-white/10 text-white" tone="blue">
                 Aperçu de démonstration
               </Badge>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/55">
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
                 Ces opportunités illustrent le fonctionnement du SearchAgent. Les entreprises sont génériques jusqu&apos;au branchement des offres réelles.
               </p>
             </div>
@@ -414,16 +414,16 @@ export function HomePage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {jobRequestCards.map((job) => (
               <article
-                className="group rounded-lg border border-white/10 bg-[#090a0d] p-5 text-white shadow-[0_18px_70px_rgba(0,0,0,0.34)] transition hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_22px_80px_rgba(0,78,255,0.14)]"
+                className="marketing-job-card group rounded-lg border p-5 transition hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_22px_80px_rgba(0,78,255,0.14)]"
                 key={`${job.company}-${job.title}`}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-2 text-white/42">
+                  <div className="marketing-job-meta flex items-center gap-2">
                     <BriefcaseBusiness aria-hidden="true" className="h-4 w-4 text-primary" />
                     <span className="text-sm font-semibold">{job.company}</span>
                   </div>
                   <Link
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary opacity-0 transition hover:text-white focus:opacity-100 focus-visible:outline-none focus-visible:shadow-focus-ring group-hover:opacity-100"
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary opacity-0 transition hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:shadow-focus-ring group-hover:opacity-100"
                     href="/register"
                   >
                     Analyser ce poste
@@ -431,27 +431,27 @@ export function HomePage() {
                   </Link>
                 </div>
                 <h2 className="mt-5 text-xl font-bold tracking-normal">{job.title}</h2>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs text-white/50">
+                <div className="marketing-job-meta mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
                     {job.location}
                   </span>
                   <span>{job.contract}</span>
                 </div>
-                <ul className="mt-4 space-y-2 text-sm leading-6 text-white/52">
+                <ul className="marketing-job-detail mt-4 space-y-2 text-sm leading-6">
                   {job.details.map((detail) => (
                     <li className="flex gap-2" key={detail}>
-                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-white/35" />
+                      <span className="marketing-job-bullet mt-2 h-1 w-1 shrink-0 rounded-full" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 flex items-end justify-between gap-4 border-t border-white/10 pt-4">
+                <div className="marketing-job-divider mt-6 flex items-end justify-between gap-4 border-t pt-4">
                   <div>
-                    <p className="text-xs text-white/35">Rémunération</p>
+                    <p className="marketing-job-note text-xs">Rémunération</p>
                     <p className="mt-1 font-mono text-lg font-bold">{job.salary}</p>
                   </div>
-                  <p className="pb-1 text-right text-xs font-semibold text-white/40">
+                  <p className="marketing-job-note pb-1 text-right text-xs font-semibold">
                     {job.remaining}
                   </p>
                 </div>
@@ -669,35 +669,35 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="faq" className="bg-[#fbfaed] px-4 pb-16 pt-10 text-[#111318] sm:px-6 lg:px-8 lg:pb-20 lg:pt-12">
+      <section id="faq" className="marketing-faq px-4 pb-16 pt-10 sm:px-6 lg:px-8 lg:pb-20 lg:pt-12">
         <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-4xl font-black tracking-[-0.04em] text-[#111318] sm:text-5xl">FAQ</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#6a6b63] sm:text-lg">
+          <h2 className="text-4xl font-black tracking-[-0.04em] sm:text-5xl">FAQ</h2>
+          <p className="marketing-section-muted mx-auto mt-4 max-w-2xl text-base leading-7 sm:text-lg">
             Le parcours reste explicite. Pour toute autre question, écris à support@sovrum.ch.
           </p>
         </div>
 
         <div className="mx-auto mt-10 max-w-4xl">
-          <div className="border-t border-[#1b1b1b]/90">
+          <div className="marketing-faq-rule border-t">
             {faqItems.map((item, index) => (
               <details
-                className="group border-b border-[#1b1b1b]/90 py-5"
+                className="marketing-faq-rule group border-b py-5"
                 key={item.question}
                 open={index === 0}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6">
-                  <span className="text-lg font-medium leading-7 text-[#111318] sm:text-[1.55rem]">
+                  <span className="text-lg font-medium leading-7 sm:text-[1.55rem]">
                     {item.question}
                   </span>
-                  <span className="relative flex h-5 w-5 shrink-0 items-center justify-center text-[#111318]">
+                  <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                     <ChevronDown
                       aria-hidden="true"
                       className="absolute h-5 w-5 transition-opacity group-open:opacity-0"
                     />
-                    <span className="absolute h-px w-4 bg-[#111318] transition-opacity group-open:opacity-100" />
+                    <span className="absolute h-px w-4 bg-current transition-opacity group-open:opacity-100" />
                   </span>
                 </summary>
-                <p className="mt-5 max-w-3xl text-base leading-8 text-[#6a6b63]">
+                <p className="marketing-section-muted mt-5 max-w-3xl text-base leading-8">
                   {item.answer}
                 </p>
               </details>
@@ -898,7 +898,7 @@ export function HomePage() {
           </footer>
         </div>
       </section>
-      <div className="px-4 py-7 text-center text-sm font-semibold text-[#545454]">
+      <div className="marketing-copyright px-4 py-7 text-center text-sm font-semibold">
         © 2026 Sovrum SA - Tous droits réservés
       </div>
     </main>

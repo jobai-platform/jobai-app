@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useCallback,
   useMemo,
   useState,
   type ReactNode,
@@ -21,7 +22,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "jobai-theme-mode";
 
-function getSystemTheme(): ResolvedTheme {
+export function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") {
     return "light";
   }
@@ -29,28 +30,44 @@ function getSystemTheme(): ResolvedTheme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function getResolvedTheme(mode: ThemeMode): ResolvedTheme {
+export function getResolvedTheme(mode: ThemeMode): ResolvedTheme {
   return mode === "system" ? getSystemTheme() : mode;
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
+function getStoredThemeMode(): ThemeMode {
+  if (typeof window === "undefined") {
+    return "system";
+  }
 
-  useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark" || stored === "system") {
-      setMode(stored);
-    }
-  }, []);
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  if (stored === "light" || stored === "dark" || stored === "system") {
+    return stored;
+  }
 
-  useEffect(() => {
-    const nextResolvedTheme = getResolvedTheme(mode);
-    setResolvedTheme(nextResolvedTheme);
+  return "system";
+}
 
+function applyTheme(mode: ThemeMode) {
+  const nextResolvedTheme = getResolvedTheme(mode);
+  if (typeof document !== "undefined") {
     const root = document.documentElement;
     root.dataset.theme = nextResolvedTheme;
     root.style.colorScheme = nextResolvedTheme;
+  }
+  return nextResolvedTheme;
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [mode, setModeState] = useState<ThemeMode>(() => getStoredThemeMode());
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => getResolvedTheme(getStoredThemeMode()));
+
+  const setMode = useCallback((nextMode: ThemeMode) => {
+    setModeState(nextMode);
+    window.localStorage.setItem(STORAGE_KEY, nextMode);
+  }, []);
+
+  useEffect(() => {
+    setResolvedTheme(applyTheme(mode));
     window.localStorage.setItem(STORAGE_KEY, mode);
   }, [mode]);
 
@@ -61,10 +78,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = () => {
-      const nextResolvedTheme = getResolvedTheme("system");
-      setResolvedTheme(nextResolvedTheme);
-      document.documentElement.dataset.theme = nextResolvedTheme;
-      document.documentElement.style.colorScheme = nextResolvedTheme;
+      setResolvedTheme(applyTheme("system"));
     };
 
     mediaQuery.addEventListener("change", handleChange);
@@ -77,7 +91,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       resolvedTheme,
       setMode,
     }),
-    [mode, resolvedTheme],
+    [mode, resolvedTheme, setMode],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

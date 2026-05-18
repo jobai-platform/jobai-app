@@ -13,8 +13,8 @@ export function PublicLayout({
 }) {
   if (variant === "marketing") {
     return (
-      <div className="min-h-screen bg-[#050507]">
-        <div className="flex h-10 items-center justify-center bg-[#050507] px-4 text-center text-sm font-semibold text-white">
+      <div className="marketing-page min-h-screen">
+        <div className="announcement-bar flex h-10 items-center justify-center border-b px-4 text-center text-sm font-semibold">
           <span>Recherche d&apos;emploi par agent IA - fait en Suisse, sans partage de données</span>
           <ChevronRight aria-hidden="true" className="ml-2 h-4 w-4" />
         </div>
