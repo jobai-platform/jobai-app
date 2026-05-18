@@ -15,10 +15,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 px-3 py-2 backdrop-blur lg:inset-y-0 lg:left-0 lg:right-auto lg:w-72 lg:border-r lg:border-t-0 lg:px-5 lg:py-6">
         <div className="hidden items-center gap-3 lg:flex">
           <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-sm font-black text-primary-foreground">
-            J
+            S
           </span>
           <div>
-            <p className="font-mono text-sm font-semibold uppercase">JobAI</p>
+            <p className="font-mono text-sm font-semibold uppercase">Sovrum</p>
             <p className="text-xs text-muted-foreground">Swiss Sovereign AI</p>
           </div>
         </div>

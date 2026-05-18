@@ -34,8 +34,8 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
         <CardTitle>{mode === "login" ? "Connexion" : "Créer un compte"}</CardTitle>
         <CardDescription>
           {mode === "login"
-            ? "Accès candidat avec authentification backend à intégrer."
-            : "Création de compte candidat. Flux réel à connecter à l'API existante."}
+            ? "Accède à ton espace candidat souverain."
+            : "Crée ton espace candidat pour configurer ton agent de recherche."}
         </CardDescription>
       </CardHeader>
       <CardContent>
