@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/shared/theme/theme-provider";
 import { RouteProgress } from "@/shared/ui/route-progress";
+import { Toaster } from "@/shared/ui/toaster";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sovrum.ch"),
@@ -84,6 +85,7 @@ export default function RootLayout({
           type="application/ld+json"
         />
         <RouteProgress />
+        <Toaster />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
