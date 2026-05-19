@@ -1,6 +1,8 @@
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type {
   AuthRepository,
+  LinkedInOAuthCallbackInput,
+  LinkedInOAuthCallbackResult,
   LoginCredentials,
   RegisterCandidateInput,
 } from "@/domain/auth/auth-repository";
@@ -39,5 +41,14 @@ export class FakeAuthRepository implements AuthRepository {
 
   async getCurrentSession(): Promise<AuthSession | null> {
     return demoSession;
+  }
+
+  async linkedInOAuthCallback(
+    input: LinkedInOAuthCallbackInput,
+  ): Promise<LinkedInOAuthCallbackResult> {
+    return {
+      ...demoSession,
+      isNewUser: input.code.startsWith("new"),
+    };
   }
 }

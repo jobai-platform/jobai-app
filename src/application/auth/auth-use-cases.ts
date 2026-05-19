@@ -1,5 +1,6 @@
 import type {
   AuthRepository,
+  LinkedInOAuthCallbackInput,
   LoginCredentials,
   RegisterCandidateInput,
 } from "@/domain/auth/auth-repository";
@@ -10,5 +11,7 @@ export function createAuthUseCases(authRepository: AuthRepository) {
     registerCandidate: (input: RegisterCandidateInput) =>
       authRepository.registerCandidate(input),
     getCurrentSession: () => authRepository.getCurrentSession(),
+    linkedInOAuthCallback: (input: LinkedInOAuthCallbackInput) =>
+      authRepository.linkedInOAuthCallback(input),
   };
 }

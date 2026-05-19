@@ -11,8 +11,20 @@ export type RegisterCandidateInput = {
   password: string;
 };
 
+export type LinkedInOAuthCallbackInput = {
+  code: string;
+  redirectUri: string;
+};
+
+export type LinkedInOAuthCallbackResult = AuthSession & {
+  isNewUser: boolean;
+};
+
 export interface AuthRepository {
   login(credentials: LoginCredentials): Promise<AuthSession>;
   registerCandidate(input: RegisterCandidateInput): Promise<AuthSession>;
   getCurrentSession(): Promise<AuthSession | null>;
+  linkedInOAuthCallback(
+    input: LinkedInOAuthCallbackInput,
+  ): Promise<LinkedInOAuthCallbackResult>;
 }

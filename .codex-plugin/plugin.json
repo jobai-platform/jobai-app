@@ -1,0 +1,27 @@
+{
+  "name": "frontend-app-codex-workflows",
+  "version": "0.1.0",
+  "description": "Codex ports of the local Claude commands and agents for frontend-app.",
+  "keywords": [
+    "codex",
+    "workflows",
+    "sovrum",
+    "jobai"
+  ],
+  "skills": "./.codex/skills/",
+  "commands": "./.codex/commands/",
+  "interface": {
+    "displayName": "frontend-app Codex Workflows",
+    "shortDescription": "Codex ports of the local Claude commands and agents for frontend-app.",
+    "longDescription": "Migrated non-destructively from .claude. Includes 3 command workflow(s) and 3 skill workflow(s).",
+    "developerName": "Sovrum",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use one of the migrated Sovrum workflows"
+    ]
+  }
+}
