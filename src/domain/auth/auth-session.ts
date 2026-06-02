@@ -1,11 +1,19 @@
 export type UserRole = "candidate" | "admin";
+export type UserPlan = "freemium";
 
-export type AuthSession = {
+export type AuthTokens = {
   accessToken: string;
-  user: {
-    id: string;
-    email: string;
-    name: string;
-    role: UserRole;
-  };
+  refreshToken: string;
+};
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  plan?: UserPlan;
+};
+
+export type AuthSession = AuthTokens & {
+  user: AuthUser;
 };

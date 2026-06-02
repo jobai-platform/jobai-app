@@ -64,6 +64,7 @@ describe("LinkedInCallbackPage", () => {
     expect(callback).toHaveBeenCalledWith(
       "linkedin-code",
       "http://localhost:3000/auth/linkedin/callback",
+      "expected-state",
     );
     expect(showToast).toHaveBeenCalledWith("success", "Bienvenue, plan Freemium");
   });

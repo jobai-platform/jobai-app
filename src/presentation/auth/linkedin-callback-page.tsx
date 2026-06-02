@@ -8,7 +8,7 @@ import { showToast } from "@/shared/ui/toast";
 const LINKEDIN_STATE_STORAGE_KEY = "state";
 
 type LinkedInOAuthUseCase = {
-  callback(code: string, redirectUri: string): Promise<{ isNewUser: boolean }>;
+  callback(code: string, redirectUri: string, state: string): Promise<{ isNewUser: boolean }>;
 };
 
 type LinkedInCallbackPageProps = {
@@ -16,10 +16,11 @@ type LinkedInCallbackPageProps = {
 };
 
 const defaultLinkedInOAuthUseCase: LinkedInOAuthUseCase = {
-  callback: (code, redirectUri) =>
-    createApplicationServices().auth.linkedInOAuthCallback({
+  callback: (code, redirectUri, state) =>
+    createApplicationServices().auth.linkedInOAuth({
       code,
       redirectUri,
+      state,
     }),
 };
 
@@ -54,7 +55,7 @@ export function LinkedInCallbackPage({
       const redirectUri = `${window.location.origin}/auth/linkedin/callback`;
 
       try {
-        const result = await linkedInOAuthUseCase.callback(code, redirectUri);
+        const result = await linkedInOAuthUseCase.callback(code, redirectUri, state);
 
         if (ignore) {
           return;

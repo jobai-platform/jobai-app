@@ -9,11 +9,13 @@ import type {
 
 const demoSession: AuthSession = {
   accessToken: "fake-session-token",
+  refreshToken: "fake-refresh-token",
   user: {
     id: "candidate-demo",
     email: "candidate@jobai.ch",
     name: "Candidate Demo",
     role: "candidate",
+    plan: "freemium",
   },
 };
 
@@ -39,8 +41,20 @@ export class FakeAuthRepository implements AuthRepository {
     };
   }
 
-  async getCurrentSession(): Promise<AuthSession | null> {
-    return demoSession;
+  async logout(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  async refresh(refreshToken: string): Promise<AuthSession> {
+    return {
+      ...demoSession,
+      accessToken: "fake-refreshed-session-token",
+      refreshToken,
+    };
+  }
+
+  async me(): Promise<AuthSession["user"]> {
+    return demoSession.user;
   }
 
   async linkedInOAuthCallback(
