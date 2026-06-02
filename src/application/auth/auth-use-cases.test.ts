@@ -1,24 +1,51 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthUseCases } from "./auth-use-cases";
-import type { AuthRepository } from "@/domain/auth/auth-repository";
+import { ConflictError, CsrfError, SessionExpiredError, UnauthorizedError } from "@/domain/auth/auth-errors";
+import type {
+  AuthRepository,
+  LinkedInOAuthCallbackInput,
+  LoginCredentials,
+  RegisterCandidateInput,
+} from "@/domain/auth/auth-repository";
+import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
 
 class FakeAuthRepository implements AuthRepository {
-  async login() { throw new Error("Not implemented"); }
-  async registerCandidate() { throw new Error("Not implemented"); }
-  async logout() { return Promise.resolve(); }
-  async refresh() { throw new Error("Not implemented"); }
-  async linkedInOAuthCallback() { throw new Error("Not implemented"); }
-  async me() { throw new Error("Not implemented"); }
+  login = vi.fn<(credentials: LoginCredentials) => Promise<AuthSession>>();
+  registerCandidate = vi.fn<(input: RegisterCandidateInput) => Promise<AuthSession>>();
+  logout = vi.fn<() => Promise<void>>();
+  refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
+  linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
+  me = vi.fn<() => Promise<AuthSession["user"]>>();
 }
 
 class FakeSessionStore implements SessionStore {
-  private store: Record<string, any> = {};
-  saveSession(s: any) { this.store.session = s; }
-  clearSession() { delete this.store.session; }
-  getSession() { return this.store.session || null; }
-  saveOAuthState(s: string) { this.store.state = s; }
-  getOAuthState() { return this.store.state || null; }
+  private session: AuthSession | null = null;
+  private oauthState: string | null = null;
+
+  saveSession(session: AuthSession) {
+    this.session = session;
+  }
+
+  clearSession() {
+    this.session = null;
+  }
+
+  getSession() {
+    return this.session;
+  }
+
+  saveOAuthState(state: string) {
+    this.oauthState = state;
+  }
+
+  getOAuthState() {
+    return this.oauthState;
+  }
+
+  clearOAuthState() {
+    this.oauthState = null;
+  }
 }
 
 const mockSession = {
@@ -30,45 +57,241 @@ const mockSession = {
     name: "Candidate",
     role: "candidate",
   },
+} satisfies AuthSession;
+
+const refreshedSession = {
+  ...mockSession,
+  accessToken: "new-access-token",
+} satisfies AuthSession;
+
+const authTokens = {
+  accessToken: mockSession.accessToken,
+  refreshToken: mockSession.refreshToken,
 };
 
-const mockUser = mockSession.user;
-
 describe("createAuthUseCases", () => {
-  it("delegates login to the auth repository", async () => {
-    const repository = new FakeAuthRepository();
-    const store = new FakeSessionStore();
-    repository.login = vi.fn().mockResolvedValue(mockSession);
-    const services = createAuthUseCases(repository, store);
-    const session = await services.login({
-      email: "candidate@jobai.ch",
-      password: "secure-password",
-    });
+  let repository: FakeAuthRepository;
+  let store: FakeSessionStore;
+  let services: ReturnType<typeof createAuthUseCases>;
 
-    expect(repository.login).toHaveBeenCalledWith({
-      email: "candidate@jobai.ch",
-      password: "secure-password",
-    });
-    expect(session.user.email).toBe("candidate@jobai.ch");
+  beforeEach(() => {
+    repository = new FakeAuthRepository();
+    store = new FakeSessionStore();
+    services = createAuthUseCases(repository, store);
   });
 
-  it("delegates LinkedIn OAuth callback to the auth repository", async () => {
-    const repository = new FakeAuthRepository();
-    const store = new FakeSessionStore();
-    repository.linkedInOAuthCallback = vi.fn().mockResolvedValue({
-      ...mockSession,
-      isNewUser: true,
-    });
-    const services = createAuthUseCases(repository, store);
-    const session = await services.linkedInOAuthCallback({
-      code: "linkedin-code",
-      redirectUri: "https://sovrum.ch/auth/linkedin/callback",
+  describe("login", () => {
+    it("returns AuthTokens on success", async () => {
+      repository.login.mockResolvedValue(mockSession);
+
+      await expect(
+        services.login({ email: "candidate@jobai.ch", password: "secure-password" }),
+      ).resolves.toEqual(authTokens);
     });
 
-    expect(repository.linkedInOAuthCallback).toHaveBeenCalledWith({
-      code: "linkedin-code",
-      redirectUri: "https://sovrum.ch/auth/linkedin/callback",
+    it("delegates valid credentials to the auth repository", async () => {
+      repository.login.mockResolvedValue(mockSession);
+
+      await services.login({ email: "candidate@jobai.ch", password: "secure-password" });
+
+      expect(repository.login).toHaveBeenCalledWith({
+        email: "candidate@jobai.ch",
+        password: "secure-password",
+      });
     });
-    expect(session.isNewUser).toBe(true);
+
+    it("saves the returned session", async () => {
+      repository.login.mockResolvedValue(mockSession);
+
+      await services.login({ email: "candidate@jobai.ch", password: "secure-password" });
+
+      expect(store.getSession()).toEqual(mockSession);
+    });
+
+    it("throws UnauthorizedError on 401", async () => {
+      repository.login.mockRejectedValue(new UnauthorizedError());
+
+      await expect(
+        services.login({ email: "wrong@jobai.ch", password: "bad" }),
+      ).rejects.toThrow(UnauthorizedError);
+    });
+
+    it("does not call the repository when email validation fails", async () => {
+      await expect(
+        services.login({ email: "invalid", password: "secure-password" }),
+      ).rejects.toThrow();
+
+      expect(repository.login).not.toHaveBeenCalled();
+    });
+
+    it("does not call the repository when password validation fails", async () => {
+      await expect(
+        services.login({ email: "candidate@jobai.ch", password: "" }),
+      ).rejects.toThrow();
+
+      expect(repository.login).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("registerCandidate", () => {
+    it("returns user and tokens on success", async () => {
+      const freemiumSession = {
+        ...mockSession,
+        user: {
+          ...mockSession.user,
+          email: "new@jobai.ch",
+          name: "New Candidate",
+          plan: "freemium",
+        },
+      } satisfies AuthSession;
+      repository.registerCandidate.mockResolvedValue(freemiumSession);
+
+      const result = await services.registerCandidate({
+        email: "new@jobai.ch",
+        name: "New Candidate",
+        password: "secure-password",
+      });
+
+      expect(result).toEqual({
+        user: freemiumSession.user,
+        tokens: {
+          accessToken: freemiumSession.accessToken,
+          refreshToken: freemiumSession.refreshToken,
+        },
+      });
+      expect(result.user.plan).toBe("freemium");
+      expect(store.getSession()).toEqual(freemiumSession);
+    });
+
+    it("throws ConflictError on 409", async () => {
+      repository.registerCandidate.mockRejectedValue(new ConflictError());
+
+      await expect(
+        services.registerCandidate({ email: "exists@jobai.ch", name: "Existing", password: "password" }),
+      ).rejects.toThrow(ConflictError);
+    });
+
+    it("does not call the repository when validation fails", async () => {
+      await expect(
+        services.registerCandidate({ email: "invalid", name: "", password: "" }),
+      ).rejects.toThrow();
+
+      expect(repository.registerCandidate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("logout", () => {
+    it("calls backend and clears the store", async () => {
+      store.saveSession(mockSession);
+      repository.logout.mockResolvedValue();
+
+      await services.logout();
+
+      expect(repository.logout).toHaveBeenCalledOnce();
+      expect(store.getSession()).toBeNull();
+    });
+
+    it("clears the store when backend logout fails", async () => {
+      store.saveSession(mockSession);
+      repository.logout.mockRejectedValue(new Error("Backend unavailable"));
+
+      await services.logout();
+
+      expect(store.getSession()).toBeNull();
+    });
+  });
+
+  describe("refreshSession", () => {
+    it("updates access token on success", async () => {
+      store.saveSession(mockSession);
+      repository.refresh.mockResolvedValue(refreshedSession);
+
+      const result = await services.refreshSession();
+
+      expect(repository.refresh).toHaveBeenCalledWith("refresh-token");
+      expect(result).toEqual({
+        accessToken: "new-access-token",
+        refreshToken: "refresh-token",
+      });
+      expect(store.getSession()).toEqual(refreshedSession);
+    });
+
+    it("throws SessionExpiredError on 401", async () => {
+      store.saveSession(mockSession);
+      repository.refresh.mockRejectedValue(new SessionExpiredError());
+
+      await expect(services.refreshSession()).rejects.toThrow(SessionExpiredError);
+    });
+  });
+
+  describe("bootSession", () => {
+    it("returns null when no session cookie exists", async () => {
+      await expect(services.bootSession()).resolves.toBeNull();
+
+      expect(repository.refresh).not.toHaveBeenCalled();
+      expect(repository.me).not.toHaveBeenCalled();
+    });
+
+    it("hydrates the user via refresh and /users/me", async () => {
+      store.saveSession(mockSession);
+      repository.refresh.mockResolvedValue(refreshedSession);
+      repository.me.mockResolvedValue(refreshedSession.user);
+
+      const result = await services.bootSession();
+
+      expect(result).toEqual(refreshedSession.user);
+      expect(store.getSession()).toEqual(refreshedSession);
+    });
+
+    it("clears state and returns null when refresh fails", async () => {
+      store.saveSession(mockSession);
+      repository.refresh.mockRejectedValue(new SessionExpiredError());
+
+      const result = await services.bootSession();
+
+      expect(result).toBeNull();
+      expect(store.getSession()).toBeNull();
+      expect(repository.me).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("linkedInOAuth", () => {
+    it("stores state before redirect", async () => {
+      await expect(services.startLinkedInOAuth({ state: "valid-state" })).resolves.toBe("valid-state");
+
+      expect(store.getOAuthState()).toBe("valid-state");
+    });
+
+    it("returns tokens and isNewUser when state matches", async () => {
+      store.saveOAuthState("valid-state");
+      repository.linkedInOAuthCallback.mockResolvedValue({ ...mockSession, isNewUser: true });
+
+      const result = await services.linkedInOAuth({
+        code: "linkedin-code",
+        redirectUri: "https://sovrum.ch/auth/linkedin/callback",
+        state: "valid-state",
+      });
+
+      expect(repository.linkedInOAuthCallback).toHaveBeenCalledWith({
+        code: "linkedin-code",
+        redirectUri: "https://sovrum.ch/auth/linkedin/callback",
+      });
+      expect(result).toEqual({
+        tokens: authTokens,
+        isNewUser: true,
+      });
+      expect(store.getSession()).toEqual(mockSession);
+      expect(store.getOAuthState()).toBeNull();
+    });
+
+    it("throws CsrfError when state mismatches", async () => {
+      store.saveOAuthState("expected-state");
+
+      await expect(
+        services.linkedInOAuth({ code: "linkedin-code", redirectUri: "https://sovrum.ch/auth/linkedin/callback", state: "wrong-state" }),
+      ).rejects.toThrow(CsrfError);
+
+      expect(repository.linkedInOAuthCallback).not.toHaveBeenCalled();
+    });
   });
 });

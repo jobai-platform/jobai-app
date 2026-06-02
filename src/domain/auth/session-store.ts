@@ -6,4 +6,5 @@ export interface SessionStore {
   getSession(): AuthSession | null;
   saveOAuthState(state: string): void;
   getOAuthState(): string | null;
+  clearOAuthState(): void;
 }

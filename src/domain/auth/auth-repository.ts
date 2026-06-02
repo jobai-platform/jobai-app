@@ -1,9 +1,6 @@
 import type {
   AuthSession,
-  LoginCredentials,
-  RegisterCandidateInput,
-  LinkedInOAuthCallbackInput,
-  LinkedInOAuthCallbackResult
+  AuthUser,
 } from "./auth-session";
 
 export type LoginCredentials = {
@@ -28,9 +25,9 @@ export type LinkedInOAuthCallbackResult = AuthSession & {
 
 export interface AuthRepository {
   login(credentials: LoginCredentials): Promise<AuthSession>;
-  registerCandidate(input: RegisterCandidateInput): Promise<{ user: any; session: AuthSession }>;
+  registerCandidate(input: RegisterCandidateInput): Promise<AuthSession>;
   logout(): Promise<void>;
   refresh(refreshToken: string): Promise<AuthSession>;
   linkedInOAuthCallback(input: LinkedInOAuthCallbackInput): Promise<LinkedInOAuthCallbackResult>;
-  me(): Promise<AuthSession["user"]>;
+  me(): Promise<AuthUser>;
 }
