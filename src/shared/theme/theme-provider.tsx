@@ -58,12 +58,16 @@ function applyTheme(mode: ThemeMode) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(() => getStoredThemeMode());
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => getResolvedTheme(getStoredThemeMode()));
+  const [mode, setModeState] = useState<ThemeMode>("system");
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
   const setMode = useCallback((nextMode: ThemeMode) => {
     setModeState(nextMode);
     window.localStorage.setItem(STORAGE_KEY, nextMode);
+  }, []);
+
+  useEffect(() => {
+    setModeState(getStoredThemeMode());
   }, []);
 
   useEffect(() => {

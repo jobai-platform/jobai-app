@@ -20,9 +20,7 @@ describe("LoginPage", () => {
     const linkedInButton = screen.getByRole("button", {
       name: /continuer avec linkedin/i,
     });
-    const emailDisclosure = screen.getByRole("button", {
-      name: /continuer par email/i,
-    });
+    const emailDisclosure = screen.getByText(/continuer par email/i);
 
     expect(
       linkedInButton.compareDocumentPosition(emailDisclosure) &
@@ -33,11 +31,11 @@ describe("LoginPage", () => {
   it("reveals the email form on demand", async () => {
     render(<LoginPage />);
 
-    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).not.toBeVisible();
 
-    await userEvent.click(screen.getByRole("button", { name: /continuer par email/i }));
+    await userEvent.click(screen.getByText(/continuer par email/i));
 
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^mot de passe/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeVisible();
+    expect(screen.getByLabelText(/^mot de passe/i)).toBeVisible();
   });
 });
