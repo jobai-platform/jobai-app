@@ -96,7 +96,9 @@ describe("HttpAuthRepository", () => {
     await expect(
       repository.registerCandidate({
         email: "candidate@jobai.ch",
-        name: "Candidate",
+        username: "candidate",
+        first_name: "Candidate",
+        last_name: "Example",
         password: "secure-password",
       }),
     ).rejects.toThrow(ConflictError);
@@ -105,7 +107,9 @@ describe("HttpAuthRepository", () => {
     await expect(
       repository.registerCandidate({
         email: "candidate@jobai.ch",
-        name: "Candidate",
+        username: "candidate",
+        first_name: "Candidate",
+        last_name: "Example",
         password: "secure-password",
       }),
     ).rejects.toThrow(AuthError);
