@@ -18,3 +18,14 @@ key remains readable so older LinkedIn login flows can complete safely.
 Post-auth redirects must use `safeNextRedirect()` from `src/shared/safe-next-redirect.ts`.
 The helper allows only internal `/app` paths using the `^/app(/|$)` whitelist and falls
 back to `/app` for empty, malformed, or external values.
+
+## Multi-tab auth sync
+
+`BroadcastChannel("auth")` propagates logout events between tabs.
+
+- The logout use case emits `{ type: "logout" }` only after backend logout succeeds.
+- The browser listener clears the local session and OAuth state, then redirects to `/login`.
+- If `BroadcastChannel` is unavailable, the sync layer is a silent no-op.
+
+The message shape itself is defined in `src/domain/auth/auth-sync.ts` so the application
+layer stays free of browser APIs.

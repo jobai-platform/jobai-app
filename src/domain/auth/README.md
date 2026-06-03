@@ -19,6 +19,7 @@ infrastructure concerns.
 - `AuthRepository` describes authentication operations implemented by infrastructure.
 - `SessionStore` describes session and OAuth state persistence without naming the storage
   mechanism.
+- `AuthSyncPublisher` describes multi-tab auth events emitted by application use cases.
 
 Application use cases depend on these ports. Infrastructure adapters translate HTTP DTOs,
 browser storage, cookies, and backend-specific payload shapes into these domain contracts.

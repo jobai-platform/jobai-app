@@ -4,6 +4,7 @@ import type {
   LoginCredentials,
   RegisterCandidateInput,
 } from "@/domain/auth/auth-repository";
+import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
 import type { AuthSession, AuthTokens } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
@@ -38,7 +39,15 @@ function toTokens(session: AuthSession): AuthTokens {
   };
 }
 
-export function createAuthUseCases(authRepository: AuthRepository, sessionStore: SessionStore) {
+const noopAuthSyncPublisher: AuthSyncPublisher = {
+  publish: () => undefined,
+};
+
+export function createAuthUseCases(
+  authRepository: AuthRepository,
+  sessionStore: SessionStore,
+  authSyncPublisher: AuthSyncPublisher = noopAuthSyncPublisher,
+) {
   return {
     login: async (credentials: LoginCredentials) => {
       loginSchema.parse(credentials);
@@ -58,6 +67,11 @@ export function createAuthUseCases(authRepository: AuthRepository, sessionStore:
     logout: async () => {
       try {
         await authRepository.logout();
+        try {
+          authSyncPublisher.publish({ type: "logout" });
+        } catch {
+          // Multi-tab sync must never break local logout.
+        }
       } catch {
         // Logout must remain local-first even when the backend is unavailable.
       } finally {
