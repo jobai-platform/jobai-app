@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AuthFormDisclosure } from "@/presentation/auth/auth-form-disclosure";
 import { RegisterLink } from "@/presentation/auth/auth-navigation-links";
 import { AuthToastBanner } from "@/presentation/auth/auth-toast-banner";
+import { LinkedInButton } from "@/presentation/auth/linkedin-button";
 
 export const metadata: Metadata = {
   title: "Connexion | Sovrum",
@@ -66,21 +68,8 @@ export default function LoginPage() {
           </p>
           <RegisterLink />
 
-          <div className="relative mt-[22px]">
-            <span className="absolute right-[14px] top-[-10px] z-[2]">
-              <span className="inline-flex items-center gap-1 rounded-[5px] border border-[#a19d92] bg-white px-[5px] py-[2px] font-sans text-[10px] font-medium leading-[1.2] tracking-[-0.005em] text-[#a19d92]">
-                Dernière utilisation
-              </span>
-            </span>
-            <button
-              className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full border border-primary bg-primary px-4 py-[13px] text-[14.5px] font-medium tracking-[-0.01em] text-[#fffff0] opacity-70 transition-colors"
-              disabled
-              title="Connexion LinkedIn indisponible pendant la phase pilote"
-              type="button"
-            >
-              <LinkedInMark className="h-[17px] w-[17px] text-[#fffff0]" />
-              Continuer avec LinkedIn
-            </button>
+          <div className="mt-[22px]">
+            <LinkedInButton />
           </div>
 
           <p className="mt-[18px] text-left text-[12px] leading-[1.55] text-[#a19d92]">
@@ -95,15 +84,7 @@ export default function LoginPage() {
             .
           </p>
 
-          <div className="mb-5 mt-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#ede9dc]" />
-            <span className="font-mono text-[11px] lowercase tracking-[0.08em] text-[#a19d92]">
-              ou continuer avec
-            </span>
-            <div className="h-px flex-1 bg-[#ede9dc]" />
-          </div>
-
-          <div className="flex items-center justify-center gap-4">
+          <div className="mt-5 flex items-center justify-center gap-4">
             {authProviders.map(({ label, icon: Icon }) => (
               <button
                 aria-label={label}
@@ -116,6 +97,18 @@ export default function LoginPage() {
                 <Icon className="h-[27px] w-[27px]" />
               </button>
             ))}
+          </div>
+
+          <div className="mb-5 mt-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#ede9dc]" />
+            <span className="font-mono text-[11px] lowercase tracking-[0.08em] text-[#a19d92]">
+              ou
+            </span>
+            <div className="h-px flex-1 bg-[#ede9dc]" />
+          </div>
+
+          <div>
+            <AuthFormDisclosure mode="login" />
           </div>
         </div>
       </section>
@@ -132,14 +125,6 @@ function SovrumMark({ className }: { className?: string }) {
         d="M20.8 10.5c-1.1-.7-2.6-1.2-4.1-1.2-1.7 0-2.8.6-2.8 1.7 0 1.2 1.4 1.5 3.4 2 2.6.6 5.1 1.6 5.1 4.8 0 3.5-2.8 5.6-6.7 5.6-2.3 0-4.6-.7-6.1-1.9l1.3-2.5c1.2.9 3.1 1.6 4.8 1.6 1.9 0 3.1-.8 3.1-2.1 0-1.2-1.2-1.6-3.5-2.1-2.7-.6-5-1.6-5-4.9 0-3 2.4-5 6.2-5 2.1 0 4 .6 5.3 1.4l-1 2.6Z"
         fill="currentColor"
       />
-    </svg>
-  );
-}
-
-function LinkedInMark({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 448 512">
-      <path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z" />
     </svg>
   );
 }
