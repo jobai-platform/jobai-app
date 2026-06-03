@@ -1,0 +1,211 @@
+import axios from "axios";
+import MockAdapter from "axios-mock-adapter";
+import { describe, expect, it, vi } from "vitest";
+import { AuthError, ConflictError, SessionExpiredError } from "@/domain/auth/auth-errors";
+import type { AuthSession } from "@/domain/auth/auth-session";
+import type { SessionStore } from "@/domain/auth/session-store";
+import { HttpAuthRepository } from "./http-auth-repository";
+
+class FakeSessionStore implements SessionStore {
+  private session: AuthSession | null = null;
+  private oauthState: string | null = null;
+
+  saveSession(session: AuthSession) {
+    this.session = session;
+  }
+
+  clearSession() {
+    this.session = null;
+  }
+
+  getSession() {
+    return this.session;
+  }
+
+  saveOAuthState(state: string) {
+    this.oauthState = state;
+  }
+
+  getOAuthState() {
+    return this.oauthState;
+  }
+
+  clearOAuthState() {
+    this.oauthState = null;
+  }
+}
+
+const session = {
+  accessToken: "access-token",
+  refreshToken: "refresh-token",
+  user: {
+    id: "candidate-1",
+    email: "candidate@jobai.ch",
+    name: "Candidate",
+    role: "candidate",
+    plan: "freemium",
+  },
+} satisfies AuthSession;
+
+const refreshedSession = {
+  ...session,
+  accessToken: "new-access-token",
+} satisfies AuthSession;
+
+function createHarness() {
+  const client = axios.create({ baseURL: "https://api.sovrum.test/api/v1" });
+  const mock = new MockAdapter(client);
+  const store = new FakeSessionStore();
+  const onSessionExpired = vi.fn<(error: SessionExpiredError) => void>();
+  const redirectToLogin = vi.fn<(url: string) => void>();
+  const repository = new HttpAuthRepository({
+    client,
+    sessionStore: store,
+    onSessionExpired,
+    redirectToLogin,
+  });
+
+  return {
+    client,
+    mock,
+    onSessionExpired,
+    redirectToLogin,
+    repository,
+    store,
+  };
+}
+
+describe("HttpAuthRepository", () => {
+  it("submits login as OAuth2 form-urlencoded credentials", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/login").reply(200, session);
+
+    await expect(
+      repository.login({ email: "candidate@jobai.ch", password: "secure-password" }),
+    ).resolves.toEqual(session);
+
+    const request = mock.history.post[0];
+    expect(request.headers?.["Content-Type"]).toBe("application/x-www-form-urlencoded");
+    expect(request.data.toString()).toBe("password=secure-password&username=candidate%40jobai.ch");
+  });
+
+  it("maps register conflict and validation responses", async () => {
+    const { mock, repository } = createHarness();
+
+    mock.onPost("/auth/register").replyOnce(409);
+    await expect(
+      repository.registerCandidate({
+        email: "candidate@jobai.ch",
+        name: "Candidate",
+        password: "secure-password",
+      }),
+    ).rejects.toThrow(ConflictError);
+
+    mock.onPost("/auth/register").replyOnce(422);
+    await expect(
+      repository.registerCandidate({
+        email: "candidate@jobai.ch",
+        name: "Candidate",
+        password: "secure-password",
+      }),
+    ).rejects.toThrow(AuthError);
+  });
+
+  it("uses credentials for refresh and accepts a 204 logout", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/refresh").reply(200, refreshedSession);
+    mock.onPost("/auth/logout").reply(204);
+
+    await expect(repository.refresh("refresh-token")).resolves.toEqual(refreshedSession);
+    await expect(repository.logout()).resolves.toBeUndefined();
+
+    expect(mock.history.post[0].url).toBe("/auth/refresh");
+    expect(mock.history.post[0].withCredentials).toBe(true);
+    expect(mock.history.post[1].url).toBe("/auth/logout");
+  });
+
+  it("refreshes once and replays /users/me after a 401", async () => {
+    const { mock, repository, store } = createHarness();
+    store.saveSession(session);
+
+    mock.onPost("/auth/refresh").reply(200, refreshedSession);
+    mock
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .reply(200, refreshedSession.user);
+
+    await expect(repository.me()).resolves.toEqual(refreshedSession.user);
+
+    expect(mock.history.post).toHaveLength(1);
+    expect(mock.history.post[0].url).toBe("/auth/refresh");
+    expect(mock.history.get).toHaveLength(2);
+    expect(mock.history.get[1].headers?.Authorization).toBe("Bearer new-access-token");
+    expect(store.getSession()).toEqual(refreshedSession);
+  });
+
+  it("purges session, notifies expiration, redirects, and propagates when refresh fails", async () => {
+    const { mock, onSessionExpired, redirectToLogin, repository, store } = createHarness();
+    store.saveSession(session);
+
+    mock.onPost("/auth/refresh").reply(401);
+    mock.onGet("/users/me").replyOnce(401);
+
+    await expect(repository.me()).rejects.toThrow(SessionExpiredError);
+
+    expect(mock.history.post).toHaveLength(1);
+    expect(store.getSession()).toBeNull();
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+    expect(redirectToLogin).toHaveBeenCalledWith("/login?reason=session_expired");
+  });
+
+  it("uses single-flight refresh for simultaneous 401 responses", async () => {
+    const { mock, repository, store } = createHarness();
+    store.saveSession(session);
+
+    mock.onPost("/auth/refresh").reply(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [200, refreshedSession];
+    });
+    mock
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .replyOnce(401)
+      .onGet("/users/me")
+      .reply(200, refreshedSession.user);
+
+    const results = await Promise.all([
+      repository.me(),
+      repository.me(),
+      repository.me(),
+      repository.me(),
+      repository.me(),
+    ]);
+
+    expect(results).toEqual([
+      refreshedSession.user,
+      refreshedSession.user,
+      refreshedSession.user,
+      refreshedSession.user,
+      refreshedSession.user,
+    ]);
+    expect(mock.history.post.filter((request) => request.url === "/auth/refresh")).toHaveLength(1);
+  });
+
+  it("does not trigger refresh for /auth/refresh failures", async () => {
+    const { mock, repository, store } = createHarness();
+    store.saveSession(session);
+    mock.onPost("/auth/refresh").reply(401);
+
+    await expect(repository.refresh("refresh-token")).rejects.toThrow(SessionExpiredError);
+
+    expect(mock.history.post.filter((request) => request.url === "/auth/refresh")).toHaveLength(1);
+  });
+});
