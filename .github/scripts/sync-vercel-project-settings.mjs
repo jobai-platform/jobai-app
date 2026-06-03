@@ -7,30 +7,58 @@ if (missingEnv.length > 0) {
 
 const projectId = process.env.VERCEL_PROJECT_ID;
 const teamId = process.env.VERCEL_ORG_ID;
-const response = await fetch(
-  `https://api.vercel.com/v9/projects/${projectId}?teamId=${teamId}`,
+const projectUrl = `https://api.vercel.com/v9/projects/${projectId}?teamId=${teamId}`;
+
+await patchProject("runtime", {
+  nodeVersion: "22.x",
+});
+
+await patchProject(
+  "enhanced build machine",
   {
+    resourceConfig: {
+      buildMachineType: "enhanced",
+    },
+  },
+  { optional: true },
+);
+
+await patchProject(
+  "on-demand concurrent builds",
+  {
+    resourceConfig: {
+      buildQueue: {
+        configuration: "SKIP_NAMESPACE_QUEUE",
+      },
+      elasticConcurrencyEnabled: true,
+    },
+  },
+  { optional: true },
+);
+
+console.log("Vercel project settings sync completed.");
+
+async function patchProject(label, body, options = {}) {
+  const response = await fetch(projectUrl, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${process.env.VERCEL_TOKEN}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      nodeVersion: "22.x",
-      resourceConfig: {
-        buildMachineType: "enhanced",
-        buildQueue: {
-          configuration: "SKIP_NAMESPACE_QUEUE",
-        },
-        elasticConcurrencyEnabled: true,
-      },
-    }),
-  },
-);
+    body: JSON.stringify(body),
+  });
 
-if (!response.ok) {
-  const body = await response.text();
-  throw new Error(`Failed to sync Vercel project settings: ${response.status} ${body}`);
+  if (response.ok) {
+    console.log(`Synced Vercel setting: ${label}.`);
+    return;
+  }
+
+  const responseBody = await response.text();
+  const message = `Failed to sync Vercel setting "${label}": ${response.status} ${responseBody}`;
+  if (options.optional) {
+    console.warn(message);
+    return;
+  }
+
+  throw new Error(message);
 }
-
-console.log("Vercel project settings synced.");

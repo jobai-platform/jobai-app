@@ -12,6 +12,10 @@ Configured settings:
 - `resourceConfig.buildMachineType: "enhanced"` opts the project into the larger build
   machine recommendation.
 
+Vercel plan-limited recommendations are applied as best-effort optional settings. If the
+current plan does not support one of them, the workflow logs the Vercel API response and
+continues the deployment.
+
 The app also sets the `__vdpl` deployment cookie in `src/middleware.ts` for authenticated
 and auth-related routes. This supports Vercel Skew Protection by pinning long-lived user
 sessions to the deployment that served their page.
