@@ -4,6 +4,7 @@ export type UserPlan = "freemium";
 export type AuthTokens = {
   accessToken: string;
   refreshToken: string;
+  tokenType?: string;
 };
 
 export type AuthUser = {
