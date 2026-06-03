@@ -148,7 +148,9 @@ describe("createAuthUseCases", () => {
 
       const result = await services.registerCandidate({
         email: "new@jobai.ch",
-        name: "New Candidate",
+        username: "newcandidate",
+        first_name: "New",
+        last_name: "Candidate",
         password: "secure-password",
       });
 
@@ -167,13 +169,25 @@ describe("createAuthUseCases", () => {
       repository.registerCandidate.mockRejectedValue(new ConflictError());
 
       await expect(
-        services.registerCandidate({ email: "exists@jobai.ch", name: "Existing", password: "password" }),
+        services.registerCandidate({
+          email: "exists@jobai.ch",
+          username: "existing",
+          first_name: "Existing",
+          last_name: "Candidate",
+          password: "password",
+        }),
       ).rejects.toThrow(ConflictError);
     });
 
     it("does not call the repository when validation fails", async () => {
       await expect(
-        services.registerCandidate({ email: "invalid", name: "", password: "" }),
+        services.registerCandidate({
+          email: "invalid",
+          username: "",
+          first_name: "",
+          last_name: "",
+          password: "",
+        }),
       ).rejects.toThrow();
 
       expect(repository.registerCandidate).not.toHaveBeenCalled();

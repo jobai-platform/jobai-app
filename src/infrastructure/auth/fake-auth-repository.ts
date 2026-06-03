@@ -36,7 +36,7 @@ export class FakeAuthRepository implements AuthRepository {
       user: {
         ...demoSession.user,
         email: input.email,
-        name: input.name,
+        name: `${input.first_name} ${input.last_name}`,
       },
     };
   }
