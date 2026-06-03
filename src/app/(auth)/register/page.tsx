@@ -3,6 +3,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AuthCard } from "@/presentation/auth/auth-card";
 import { LoginLink } from "@/presentation/auth/auth-navigation-links";
+import { AuthToastBanner } from "@/presentation/auth/auth-toast-banner";
+import { LinkedInButton } from "@/presentation/auth/linkedin-button";
+import { SovereignAIBadge } from "@/presentation/auth/sovereign-ai-badge";
 
 export const metadata: Metadata = {
   title: "Créer un compte | Sovrum",
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-[#fbfaed] text-[#1a1a1a] lg:grid-cols-2">
+      <AuthToastBanner />
       <section className="hidden p-2 lg:flex" aria-label="Présentation Sovrum">
         <div className="relative w-full overflow-hidden rounded-3xl bg-primary px-14 py-12 text-[#fffff0]">
           <Link aria-label="Accueil Sovrum" className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
@@ -50,6 +54,7 @@ export default function RegisterPage() {
             <span className="inline-block h-[5px] w-[5px] rounded-full bg-primary" />
             Pour candidats
           </div>
+          <SovereignAIBadge />
           <h2 className="m-0 text-[30px] font-medium leading-[1.15] tracking-[-0.02em] text-[#1a1a1a]">
             Créer ton espace Sovrum
           </h2>
@@ -57,7 +62,15 @@ export default function RegisterPage() {
             Ces informations préparent ton profil candidat et restent modifiables.
           </p>
 
-          <div className="mt-8">
+          <div className="mt-8 space-y-6">
+            <LinkedInButton />
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-[#ede9dc]" />
+              <span className="font-mono text-[11px] lowercase tracking-[0.08em] text-[#a19d92]">
+                ou par email
+              </span>
+              <div className="h-px flex-1 bg-[#ede9dc]" />
+            </div>
             <AuthCard mode="register" variant="plain" />
           </div>
         </div>
