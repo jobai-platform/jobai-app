@@ -8,12 +8,22 @@ export type LoginCredentials = {
   password: string;
 };
 
+export type Credentials = LoginCredentials;
+
 export type RegisterCandidateInput = {
   email: string;
   username: string;
   first_name: string;
   last_name: string;
   password: string;
+};
+
+export type RegisterPayload = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  username?: string;
 };
 
 export type LinkedInOAuthCallbackInput = {
