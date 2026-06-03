@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { RegisterLink } from "@/presentation/auth/auth-navigation-links";
+import { AuthToastBanner } from "@/presentation/auth/auth-toast-banner";
 
 export const metadata: Metadata = {
   title: "Connexion | Sovrum",
@@ -17,6 +19,7 @@ const authProviders = [
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-[#fbfaed] text-[#1a1a1a] lg:grid-cols-2">
+      <AuthToastBanner />
       <section className="hidden p-2 lg:flex" aria-label="Présentation Sovrum">
         <div className="relative w-full overflow-hidden rounded-3xl bg-primary px-14 py-12 text-[#fffff0]">
           <Link aria-label="Accueil Sovrum" className="relative z-10 inline-flex w-fit items-center gap-3" href="/">
@@ -61,6 +64,7 @@ export default function LoginPage() {
           <p className="mt-3 text-[15px] text-[#606060]">
             Connecte-toi ou crée un compte pour démarrer.
           </p>
+          <RegisterLink />
 
           <div className="relative mt-[22px]">
             <span className="absolute right-[14px] top-[-10px] z-[2]">

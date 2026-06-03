@@ -10,7 +10,9 @@ export type LoginCredentials = {
 
 export type RegisterCandidateInput = {
   email: string;
-  name: string;
+  username: string;
+  first_name: string;
+  last_name: string;
   password: string;
 };
 
