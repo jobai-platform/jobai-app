@@ -5,29 +5,55 @@ const SESSION_KEY = "sovrum.auth.session";
 const OAUTH_STATE_KEY = "sovrum.auth.oauthState";
 const LEGACY_OAUTH_STATE_KEY = "state";
 
+type StoredSession = Omit<AuthSession, "accessToken">;
+
+let memoryAccessToken: string | null = null;
+let memorySession: AuthSession | null = null;
+let memoryOAuthState: string | null = null;
+
 export class BrowserSessionStore implements SessionStore {
-  private memorySession: AuthSession | null = null;
-  private memoryOAuthState: string | null = null;
+  getAccessToken() {
+    return memoryAccessToken;
+  }
+
+  setAccessToken(token: string) {
+    memoryAccessToken = token;
+  }
+
+  clear() {
+    this.clearSession();
+    this.clearOAuthState();
+  }
 
   saveSession(session: AuthSession) {
-    this.memorySession = session;
-    this.storage?.setItem(SESSION_KEY, JSON.stringify(session));
+    memoryAccessToken = session.accessToken;
+    memorySession = session;
+    this.storage?.setItem(SESSION_KEY, JSON.stringify(toStoredSession(session)));
   }
 
   clearSession() {
-    this.memorySession = null;
+    memoryAccessToken = null;
+    memorySession = null;
     this.storage?.removeItem(SESSION_KEY);
   }
 
   getSession() {
     const rawSession = this.storage?.getItem(SESSION_KEY);
     if (!rawSession) {
-      return this.memorySession;
+      return memorySession;
     }
 
     try {
-      this.memorySession = JSON.parse(rawSession) as AuthSession;
-      return this.memorySession;
+      const storedSession = JSON.parse(rawSession) as StoredSession | AuthSession;
+      if ("accessToken" in storedSession) {
+        this.storage?.setItem(SESSION_KEY, JSON.stringify(toStoredSession(storedSession)));
+      }
+
+      memorySession = {
+        ...storedSession,
+        accessToken: memoryAccessToken ?? "",
+      };
+      return memorySession;
     } catch {
       this.clearSession();
       return null;
@@ -35,7 +61,7 @@ export class BrowserSessionStore implements SessionStore {
   }
 
   saveOAuthState(state: string) {
-    this.memoryOAuthState = state;
+    memoryOAuthState = state;
     this.storage?.setItem(OAUTH_STATE_KEY, state);
   }
 
@@ -43,12 +69,12 @@ export class BrowserSessionStore implements SessionStore {
     return (
       this.storage?.getItem(OAUTH_STATE_KEY) ??
       this.storage?.getItem(LEGACY_OAUTH_STATE_KEY) ??
-      this.memoryOAuthState
+      memoryOAuthState
     );
   }
 
   clearOAuthState() {
-    this.memoryOAuthState = null;
+    memoryOAuthState = null;
     this.storage?.removeItem(OAUTH_STATE_KEY);
     this.storage?.removeItem(LEGACY_OAUTH_STATE_KEY);
   }
@@ -60,4 +86,10 @@ export class BrowserSessionStore implements SessionStore {
 
     return window.sessionStorage;
   }
+}
+
+function toStoredSession(session: AuthSession): StoredSession {
+  const { accessToken, ...storedSession } = session;
+  void accessToken;
+  return storedSession;
 }

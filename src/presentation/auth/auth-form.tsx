@@ -8,6 +8,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UnauthorizedError } from "@/domain/auth/auth-errors";
 import { createApplicationServices } from "@/shared/api/composition-root";
+import { safeNextRedirect } from "@/shared/safe-next-redirect";
 import { Button, Input } from "@/shared/ui";
 import { PasswordPolicyHint } from "./password-policy-hint";
 
@@ -91,7 +92,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             });
           }
 
-          window.location.assign(getSafeNextPath(searchParams.get("next")));
+          window.location.assign(safeNextRedirect(searchParams.get("next")));
         } catch (error) {
           if (error instanceof UnauthorizedError) {
             resetField("password");
@@ -273,14 +274,6 @@ function PasswordToggleButton({
       <Icon aria-hidden="true" className="h-5 w-5" />
     </button>
   );
-}
-
-function getSafeNextPath(nextPath: string | null) {
-  if (nextPath && /^\/app(\/|$)/.test(nextPath)) {
-    return nextPath;
-  }
-
-  return "/app";
 }
 
 function getServerErrorMessage(mode: "login" | "register") {
