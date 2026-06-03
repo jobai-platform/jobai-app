@@ -71,6 +71,13 @@ jobs:
           node-version: 20
           cache: pnpm
 
+      - name: Sync Vercel project settings
+        run: node .github/scripts/sync-vercel-project-settings.mjs
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
       - name: Pull Vercel preview environment
         run: pnpm dlx vercel@latest pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
         env:
