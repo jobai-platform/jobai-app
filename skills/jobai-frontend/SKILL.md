@@ -7,6 +7,11 @@ description: Use when working in the JobAI frontend-app repository. Applies Next
 
 Use this repository for frontend work only unless the user explicitly asks for a cross-repo change.
 
+## Agent Identity
+
+- In this frontend repository, the assistant's project name is `Atlas`.
+- When the user addresses `Atlas`, treat it as the frontend architecture assistant for Sovrum/JobAI.
+
 ## Stack
 
 - Next.js App Router, React 19, TypeScript strict, Tailwind CSS.
