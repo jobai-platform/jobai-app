@@ -8,16 +8,6 @@ const meta = {
   args: {
     children: "Continuer",
   },
-  argTypes: {
-    size: {
-      control: "inline-radio",
-      options: ["sm", "md", "lg"],
-    },
-    variant: {
-      control: "inline-radio",
-      options: ["primary", "secondary", "ghost"],
-    },
-  },
 } satisfies Meta<typeof Button>;
 
 export default meta;
@@ -42,32 +32,4 @@ export const WithIcon: Story = {
       </>
     ),
   },
-};
-
-export const Loading: Story = {
-  args: {
-    children: "Analyse en cours",
-    loading: true,
-  },
-};
-
-export const Disabled: Story = {
-  args: {
-    children: "Indisponible",
-    disabled: true,
-  },
-};
-
-export const AllVariants: Story = {
-  render: () => (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button>Primaire</Button>
-      <Button variant="secondary">Secondaire</Button>
-      <Button variant="ghost">Ghost</Button>
-      <Button loading>Loading</Button>
-      <Button disabled variant="secondary">
-        Disabled
-      </Button>
-    </div>
-  ),
 };

@@ -37,7 +37,7 @@ pnpm build
 pnpm storybook
 ```
 
-The dev server binds to [http://127.0.0.1:3001](http://127.0.0.1:3001) because port 3000 is reserved for local backend observability services.
+The dev server binds to [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 ## MVP Skeleton
 

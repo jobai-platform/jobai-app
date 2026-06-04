@@ -20,15 +20,3 @@ export const Attention: Story = {
     status: "attention",
   },
 };
-
-export const AllStatuses: Story = {
-  render: () => (
-    <div className="flex flex-wrap gap-3">
-      <StatusChip status="secured" />
-      <StatusChip status="ready" />
-      <StatusChip status="draft" />
-      <StatusChip status="attention" />
-      <StatusChip status="blocked" />
-    </div>
-  ),
-};

@@ -1,6 +1,5 @@
 import { createApplicationServices } from "@/shared/api/composition-root";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusChip } from "@/shared/ui";
-import { ThemeSettings } from "@/shared/theme/theme-settings";
 
 export default async function ProfilePage() {
   const services = createApplicationServices();
@@ -33,15 +32,6 @@ export default async function ProfilePage() {
               <StatusChip label="Review required" status="attention" />
             </div>
           </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Réglages</CardTitle>
-          <CardDescription>Préférences locales de ton espace candidat.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ThemeSettings />
         </CardContent>
       </Card>
     </div>
