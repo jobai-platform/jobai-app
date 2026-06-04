@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/cn";
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  description?: string;
   error?: string;
   endAdornment?: React.ReactNode;
   requiredLabel?: boolean;
@@ -13,6 +14,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
     {
       className,
+      description,
       endAdornment,
       error,
       id,
@@ -23,7 +25,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const inputId = id ?? props.name;
+    const descriptionId = description && inputId ? `${inputId}-description` : undefined;
     const errorId = error && inputId ? `${inputId}-error` : undefined;
+    const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
     return (
       <div className="space-y-2">
@@ -37,13 +41,18 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ) : null}
           </label>
         ) : null}
+        {description ? (
+          <p className="text-sm leading-5 text-muted-foreground" id={descriptionId}>
+            {description}
+          </p>
+        ) : null}
         <div className="relative">
           <input
-            aria-describedby={errorId}
+            aria-describedby={describedBy}
             aria-invalid={Boolean(error)}
             aria-required={requiredLabel || props["aria-required"]}
             className={cn(
-              "h-12 w-full rounded-md border border-border bg-card px-3 text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:shadow-focus-ring sm:text-sm",
+              "h-12 w-full rounded-control border border-border bg-card px-control-x py-control-y text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:shadow-focus-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 sm:text-sm",
               endAdornment && "pr-12",
               error && "border-danger focus:border-danger",
               className,
