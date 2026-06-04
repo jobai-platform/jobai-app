@@ -1,5 +1,6 @@
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
+import { SESSION_MARKER_COOKIE, SESSION_MARKER_VALUE } from "@/shared/auth/session-marker";
 
 const SESSION_KEY = "sovrum.auth.session";
 const OAUTH_STATE_KEY = "sovrum.auth.oauthState";
@@ -29,12 +30,14 @@ export class BrowserSessionStore implements SessionStore {
     memoryAccessToken = session.accessToken;
     memorySession = session;
     this.storage?.setItem(SESSION_KEY, JSON.stringify(toStoredSession(session)));
+    this.setSessionMarker();
   }
 
   clearSession() {
     memoryAccessToken = null;
     memorySession = null;
     this.storage?.removeItem(SESSION_KEY);
+    this.clearSessionMarker();
   }
 
   getSession() {
@@ -85,6 +88,22 @@ export class BrowserSessionStore implements SessionStore {
     }
 
     return window.sessionStorage;
+  }
+
+  private setSessionMarker() {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.cookie = `${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}; path=/; SameSite=Lax`;
+  }
+
+  private clearSessionMarker() {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.cookie = `${SESSION_MARKER_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
   }
 }
 

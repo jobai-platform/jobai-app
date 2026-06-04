@@ -9,6 +9,10 @@ const toastReasons = {
     kind: "error",
     message: "Cette adresse email est déjà utilisée.",
   },
+  logged_out: {
+    kind: "success",
+    message: "Déconnexion effectuée.",
+  },
   password_reset_success: {
     kind: "success",
     message: "Mot de passe réinitialisé. Connecte-toi avec ton nouveau mot de passe.",

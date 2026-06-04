@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { BriefcaseBusiness, Search, ShieldCheck, UserRound } from "lucide-react";
-import { StatusChip } from "@/shared/ui";
+import { BriefcaseBusiness, LogOut, Search, ShieldCheck, UserRound } from "lucide-react";
+import { createApplicationServices } from "@/shared/api/composition-root";
+import { Button, StatusChip } from "@/shared/ui";
 
 const navItems = [
   { href: "/app", label: "Overview", icon: BriefcaseBusiness },
@@ -10,6 +14,14 @@ const navItems = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  async function handleLogout() {
+    await createApplicationServices().auth.logout();
+    router.replace("/login?reason=logged_out");
+  }
+
   return (
     <div className="min-h-screen bg-background/90">
       <aside className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 px-3 py-2 backdrop-blur lg:inset-y-0 lg:left-0 lg:right-auto lg:w-72 lg:border-r lg:border-t-0 lg:px-5 lg:py-6">
@@ -30,7 +42,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             const Icon = item.icon;
             return (
               <Link
-                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground lg:flex-row lg:justify-start lg:text-sm"
+                aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
+                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary lg:flex-row lg:justify-start lg:text-sm"
                 href={item.href}
                 key={item.href}
               >
@@ -49,10 +62,26 @@ export function AppShell({ children }: { children: ReactNode }) {
             <StatusChip label="LPD-ready skeleton" status="secured" />
           </div>
         </div>
+        <Button
+          className="mt-6 hidden w-full justify-start lg:flex"
+          onClick={() => void handleLogout()}
+          variant="ghost"
+        >
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+          Déconnexion
+        </Button>
       </aside>
       <main className="px-4 pb-28 pt-6 sm:px-6 lg:ml-72 lg:px-10 lg:pb-12">
         {children}
       </main>
     </div>
   );
+}
+
+function isActivePath(pathname: string, href: string) {
+  if (href === "/app") {
+    return pathname === href;
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

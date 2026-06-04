@@ -84,6 +84,31 @@ describe("RequireAuth", () => {
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   });
 
+  it("redirects expired sessions to login with a sober reason", async () => {
+    currentPathname = "/app/search-agent";
+    const useCases = {
+      bootSessionUseCase: vi.fn().mockResolvedValue(null),
+      getCurrentSessionUseCase: vi
+        .fn()
+        .mockResolvedValueOnce(authSession)
+        .mockResolvedValueOnce(null),
+      logoutUseCase: vi.fn(),
+    } satisfies AuthSessionUseCases;
+
+    render(
+      <RequireAuth authSessionUseCases={useCases}>
+        <p>Protected content</p>
+      </RequireAuth>,
+    );
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith(
+        "/login?next=%2Fapp%2Fsearch-agent&reason=session_expired",
+      );
+    });
+    expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
+  });
+
   it("renders children when a session is available", async () => {
     const useCases = createUseCases(authSession, vi.fn().mockResolvedValue(authSession.user));
 
@@ -130,6 +155,16 @@ describe("AuthToastBanner", () => {
         "error",
         "Session expirée. Connecte-toi à nouveau.",
       );
+    });
+  });
+
+  it("shows the logged out toast from the reason query param", async () => {
+    currentSearchParams = new URLSearchParams("reason=logged_out");
+
+    render(<AuthToastBanner />);
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith("success", "Déconnexion effectuée.");
     });
   });
 });
