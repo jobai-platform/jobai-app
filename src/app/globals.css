@@ -16,6 +16,26 @@
   --color-warning: 222 132 0;
   --color-danger: 210 49 65;
   --grid-line: 20 86 180;
+  --space-control-x: 1rem;
+  --space-control-y: 0.625rem;
+  --space-card: 1.25rem;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-badge: 999px;
+  --focus-ring-width: 4px;
+  --focus-ring-color: 0 78 255;
+  --shadow-panel: 0 18px 60px rgb(4 18 54 / 0.12);
+  --shadow-control: 0 10px 30px rgb(0 78 255 / 0.18);
+  --announcement-background: 247 250 255;
+  --announcement-foreground: 0 78 255;
+  --announcement-border: 0 78 255;
+  --marketing-background: 251 250 237;
+  --marketing-foreground: 17 19 24;
+  --marketing-muted: 99 100 93;
+  --marketing-card: 255 255 246;
+  --marketing-card-border: 220 217 190;
+  --marketing-soft: 241 239 220;
+  --marketing-soft-border: 212 209 183;
 }
 
 :root[data-theme="dark"] {
@@ -32,6 +52,26 @@
   --color-warning: 245 158 11;
   --color-danger: 248 113 113;
   --grid-line: 51 79 143;
+  --space-control-x: 1rem;
+  --space-control-y: 0.625rem;
+  --space-card: 1.25rem;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-badge: 999px;
+  --focus-ring-width: 4px;
+  --focus-ring-color: 0 78 255;
+  --shadow-panel: 0 18px 70px rgb(0 0 0 / 0.34);
+  --shadow-control: 0 10px 30px rgb(0 78 255 / 0.2);
+  --announcement-background: 5 7 10;
+  --announcement-foreground: 255 255 255;
+  --announcement-border: 255 255 255;
+  --marketing-background: 5 7 10;
+  --marketing-foreground: 241 245 249;
+  --marketing-muted: 148 163 184;
+  --marketing-card: 9 10 13;
+  --marketing-card-border: 255 255 255;
+  --marketing-soft: 255 255 255;
+  --marketing-soft-border: 255 255 255;
 }
 
 * {
@@ -130,6 +170,104 @@ a {
   }
 }
 
+@keyframes route-progress {
+  0% {
+    transform: scaleX(0.08);
+  }
+  48% {
+    transform: scaleX(0.72);
+  }
+  100% {
+    transform: scaleX(0.96);
+  }
+}
+
+@keyframes page-loading {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.route-progress {
+  background: linear-gradient(90deg, #fbfaed 0%, rgb(var(--color-accent)) 52%, #fbfaed 100%);
+  box-shadow: 0 0 18px rgb(var(--color-accent) / 0.45);
+  transition: opacity 160ms ease;
+}
+
+.route-progress-active {
+  animation: route-progress 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.announcement-bar {
+  background: rgb(var(--announcement-background));
+  border-color: rgb(var(--announcement-border) / 0.1);
+  color: rgb(var(--announcement-foreground));
+}
+
+.marketing-page {
+  background: rgb(var(--marketing-background));
+  color: rgb(var(--marketing-foreground));
+}
+
+.marketing-soft-badge {
+  background: rgb(var(--marketing-soft) / 0.74);
+  border-color: rgb(var(--marketing-soft-border) / 0.58);
+  color: rgb(var(--marketing-foreground));
+}
+
+.marketing-section-shell {
+  border-color: rgb(var(--marketing-card-border) / 0.36);
+}
+
+.marketing-section-muted {
+  color: rgb(var(--marketing-muted));
+}
+
+.marketing-job-card {
+  background: rgb(var(--marketing-card));
+  border-color: rgb(var(--marketing-card-border) / 0.62);
+  color: rgb(var(--marketing-foreground));
+  box-shadow: 0 24px 80px rgb(0 6 183 / 0.12);
+}
+
+:root[data-theme="dark"] .marketing-job-card {
+  box-shadow: 0 18px 70px rgb(0 0 0 / 0.34);
+}
+
+.marketing-job-meta,
+.marketing-job-detail,
+.marketing-job-note {
+  color: rgb(var(--marketing-muted));
+}
+
+.marketing-job-divider {
+  border-color: rgb(var(--marketing-card-border) / 0.52);
+}
+
+.marketing-job-bullet {
+  background: rgb(var(--marketing-muted) / 0.42);
+}
+
+.marketing-faq {
+  background: rgb(var(--marketing-background));
+  color: rgb(var(--marketing-foreground));
+}
+
+.marketing-faq-rule {
+  border-color: rgb(var(--marketing-foreground) / 0.34);
+}
+
+.marketing-copyright {
+  color: rgb(var(--marketing-muted));
+}
+
+.page-loading-bar {
+  animation: page-loading 1.1s ease-in-out infinite;
+}
+
 .jobai-hanging-card {
   animation: jobai-card-float 5.8s ease-in-out infinite;
   transform-origin: 50% -80px;
@@ -153,7 +291,9 @@ a {
   .jobai-hanging-card,
   .jobai-profile-slide,
   .jobai-card-shimmer,
-  .jobai-scan-line {
+  .jobai-scan-line,
+  .route-progress-active,
+  .page-loading-bar {
     animation: none;
   }
 

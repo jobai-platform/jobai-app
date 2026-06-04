@@ -2,7 +2,7 @@ import React from "react";
 import { CheckCircle2, CircleDashed, ShieldCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 
-type Status = "ready" | "draft" | "secured" | "attention";
+export type Status = "ready" | "draft" | "secured" | "attention" | "blocked";
 
 const statusConfig = {
   ready: {
@@ -24,6 +24,11 @@ const statusConfig = {
     icon: TriangleAlert,
     label: "Needs review",
     className: "border-warning/20 bg-warning/10 text-warning",
+  },
+  blocked: {
+    icon: TriangleAlert,
+    label: "Blocked",
+    className: "border-danger/20 bg-danger/10 text-danger",
   },
 } satisfies Record<
   Status,
