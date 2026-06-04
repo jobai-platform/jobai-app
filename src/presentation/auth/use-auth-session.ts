@@ -23,6 +23,7 @@ export function useAuthSession(
   const bootPromiseRef = useRef<Promise<AuthSession | null> | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -31,8 +32,13 @@ export function useAuthSession(
       if (!bootStartedRef.current) {
         bootStartedRef.current = true;
         bootPromiseRef.current = (async () => {
+          const storedSession = await useCases.getCurrentSessionUseCase();
           await useCases.bootSessionUseCase();
-          return useCases.getCurrentSessionUseCase();
+          const currentSession = await useCases.getCurrentSessionUseCase();
+          if (storedSession && !currentSession) {
+            setSessionExpired(true);
+          }
+          return currentSession;
         })();
       }
 
@@ -54,11 +60,13 @@ export function useAuthSession(
   const logout = useCallback(async () => {
     await useCases.logoutUseCase();
     setSession(null);
+    setSessionExpired(false);
   }, [useCases]);
 
   return {
     session,
     isLoading,
+    sessionExpired,
     logout,
   };
 }

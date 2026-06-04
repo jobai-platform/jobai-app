@@ -20,7 +20,7 @@ export function RequireAuth({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isLoading, session } = useAuthSession(authSessionUseCases);
+  const { isLoading, session, sessionExpired } = useAuthSession(authSessionUseCases);
 
   useEffect(() => {
     if (isLoading || session || !PROTECTED_APP_PATH.test(pathname)) {
@@ -30,8 +30,9 @@ export function RequireAuth({
     const query = searchParams.toString();
     const nextPath = query ? `${pathname}?${query}` : pathname;
 
-    router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
-  }, [isLoading, pathname, router, searchParams, session]);
+    const reason = sessionExpired ? "&reason=session_expired" : "";
+    router.replace(`/login?next=${encodeURIComponent(nextPath)}${reason}`);
+  }, [isLoading, pathname, router, searchParams, session, sessionExpired]);
 
   if (isLoading) {
     return (

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AuthSession } from "@/domain/auth/auth-session";
+import { SESSION_MARKER_COOKIE, SESSION_MARKER_VALUE } from "@/shared/auth/session-marker";
 import { BrowserSessionStore } from "./browser-session-store";
 
 const session = {
@@ -45,6 +46,7 @@ describe("BrowserSessionStore", () => {
       refreshToken: "refresh-token",
       user: session.user,
     });
+    expect(document.cookie).toContain(`${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}`);
   });
 
   it("does not restore a legacy persisted access token from storage", () => {
@@ -72,6 +74,7 @@ describe("BrowserSessionStore", () => {
     expect(store.getAccessToken()).toBeNull();
     expect(store.getSession()).toBeNull();
     expect(store.getOAuthState()).toBeNull();
+    expect(document.cookie).not.toContain(`${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}`);
   });
 
   it("keeps OAuth state compatible with the legacy key", () => {
