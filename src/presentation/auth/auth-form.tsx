@@ -2,7 +2,7 @@
 
 import { type ClipboardEvent, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleCheck, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,6 +10,7 @@ import { UnauthorizedError } from "@/domain/auth/auth-errors";
 import { createApplicationServices } from "@/shared/api/composition-root";
 import { safeNextRedirect } from "@/shared/safe-next-redirect";
 import { Button, Input } from "@/shared/ui";
+import { showToast } from "@/shared/ui/toast";
 import { PasswordPolicyHint } from "./password-policy-hint";
 
 const loginSchema = z.object({
@@ -51,11 +52,12 @@ const defaultValues = {
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const formSchema = mode === "register" ? registerSchema : loginSchema;
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const {
-    formState: { errors, isSubmitting, isValid },
+    formState: { errors, isSubmitting },
     handleSubmit,
     register,
     resetField,
@@ -90,9 +92,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               last_name: values.lastName,
               password: values.password,
             });
+            showToast("success", "Bienvenue, plan Freemium");
           }
 
-          window.location.assign(safeNextRedirect(searchParams.get("next")));
+          router.replace(safeNextRedirect(searchParams.get("next")));
         } catch (error) {
           if (error instanceof UnauthorizedError) {
             resetField("password");
@@ -194,7 +197,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       ) : null}
       <Button
         className="h-12 w-full rounded-full border border-primary hover:bg-white hover:text-primary"
-        disabled={!isValid || isSubmitting}
+        disabled={isSubmitting}
         type="submit"
       >
         {mode === "login" ? "Se connecter" : "Créer le compte"}

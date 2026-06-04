@@ -8,6 +8,7 @@ import { createApplicationServices } from "@/shared/api/composition-root";
 let currentSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => currentSearchParams,
 }));
 

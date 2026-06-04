@@ -115,6 +115,17 @@ describe("HttpAuthRepository", () => {
     ).rejects.toThrow(AuthError);
   });
 
+  it("maps invalid password payloads to a generic auth error without leaking criteria", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/login").reply(422, {
+      detail: [{ loc: ["body", "password"], msg: "password requires entropy" }],
+    });
+
+    await expect(
+      repository.login({ email: "candidate@jobai.ch", password: "invalid" }),
+    ).rejects.toThrow("Invalid auth payload");
+  });
+
   it("uses credentials for refresh and accepts a 204 logout", async () => {
     const { mock, repository } = createHarness();
     mock.onPost("/auth/refresh").reply(200, refreshedSession);
@@ -211,5 +222,17 @@ describe("HttpAuthRepository", () => {
     await expect(repository.refresh("refresh-token")).rejects.toThrow(SessionExpiredError);
 
     expect(mock.history.post.filter((request) => request.url === "/auth/refresh")).toHaveLength(1);
+  });
+
+  it("treats a 401 after local logout as a strict expired session", async () => {
+    const { mock, onSessionExpired, redirectToLogin, repository, store } = createHarness();
+    store.clearSession();
+    mock.onGet("/users/me").replyOnce(401);
+
+    await expect(repository.me()).rejects.toThrow(SessionExpiredError);
+
+    expect(mock.history.post.filter((request) => request.url === "/auth/refresh")).toHaveLength(0);
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+    expect(redirectToLogin).toHaveBeenCalledWith("/login?reason=session_expired");
   });
 });

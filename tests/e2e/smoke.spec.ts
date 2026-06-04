@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const sessionMarkerCookie = "sovrum_session";
 const storedSession = {
+  accessToken: "e2e-access-token",
   refreshToken: "e2e-refresh-token",
   user: {
     id: "candidate-demo",
