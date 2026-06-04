@@ -10,6 +10,7 @@ import {
   UnauthorizedError,
 } from "./auth-errors";
 import type { AuthTokens } from "./auth-session";
+import type { AuthSyncMessage } from "./auth-sync";
 import type {
   Credentials,
   LoginCredentials,
@@ -67,5 +68,9 @@ describe("auth domain contract", () => {
       refreshToken: string;
       tokenType?: string;
     }>();
+    expectTypeOf<AuthSyncMessage>().toEqualTypeOf<
+      | { type: "login" }
+      | { type: "logout" }
+    >();
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthUseCases } from "./auth-use-cases";
 import { ConflictError, CsrfError, SessionExpiredError, UnauthorizedError } from "@/domain/auth/auth-errors";
+import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import type {
   AuthRepository,
   LinkedInOAuthCallbackInput,
@@ -48,6 +49,10 @@ class FakeSessionStore implements SessionStore {
   }
 }
 
+class FakeAuthSyncPublisher implements AuthSyncPublisher {
+  publish = vi.fn();
+}
+
 const mockSession = {
   accessToken: "access-token",
   refreshToken: "refresh-token",
@@ -72,12 +77,14 @@ const authTokens = {
 describe("createAuthUseCases", () => {
   let repository: FakeAuthRepository;
   let store: FakeSessionStore;
+  let authSyncPublisher: FakeAuthSyncPublisher;
   let services: ReturnType<typeof createAuthUseCases>;
 
   beforeEach(() => {
     repository = new FakeAuthRepository();
     store = new FakeSessionStore();
-    services = createAuthUseCases(repository, store);
+    authSyncPublisher = new FakeAuthSyncPublisher();
+    services = createAuthUseCases(repository, store, authSyncPublisher);
   });
 
   describe("login", () => {
@@ -203,6 +210,7 @@ describe("createAuthUseCases", () => {
 
       expect(repository.logout).toHaveBeenCalledOnce();
       expect(store.getSession()).toBeNull();
+      expect(authSyncPublisher.publish).toHaveBeenCalledWith({ type: "logout" });
     });
 
     it("clears the store when backend logout fails", async () => {
@@ -212,6 +220,7 @@ describe("createAuthUseCases", () => {
       await services.logout();
 
       expect(store.getSession()).toBeNull();
+      expect(authSyncPublisher.publish).not.toHaveBeenCalled();
     });
   });
 
