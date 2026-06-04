@@ -1,4 +1,4 @@
-export type ToastKind = "success" | "error";
+export type ToastKind = "success" | "error" | "warning" | "info";
 
 export function showToast(kind: ToastKind, message: string) {
   window.dispatchEvent(
