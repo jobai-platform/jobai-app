@@ -16,7 +16,7 @@ const loginSchema = z.object({
 
 const registerCandidateSchema = z.object({
   email: z.string().email(),
-  username: z.string().min(1),
+  username: z.string(),
   first_name: z.string().min(1),
   last_name: z.string().min(1),
   password: z.string().min(1),

@@ -3,12 +3,19 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "@/domain/auth/auth-errors";
 import { createApplicationServices } from "@/shared/api/composition-root";
+import { showToast } from "@/shared/ui/toast";
 import { AuthForm } from "./auth-form";
 
 let currentSearchParams = new URLSearchParams();
+const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
   useSearchParams: () => currentSearchParams,
+}));
+
+vi.mock("@/shared/ui/toast", () => ({
+  showToast: vi.fn(),
 }));
 
 vi.mock("@/shared/api/composition-root", () => ({
@@ -39,22 +46,25 @@ describe("AuthForm", () => {
   beforeEach(() => {
     currentSearchParams = new URLSearchParams();
     login.mockReset();
+    replace.mockReset();
     registerCandidate.mockReset();
+    vi.mocked(showToast).mockReset();
     mockServices();
   });
 
-  it("shows inline Zod errors and keeps submit disabled while invalid", async () => {
+  it("shows inline Zod errors and blocks invalid submit", async () => {
     render(<AuthForm mode="login" />);
 
     const submit = screen.getByRole("button", { name: /se connecter/i });
-    expect(submit).toBeDisabled();
+    expect(submit).toBeEnabled();
 
     await userEvent.type(screen.getByLabelText(/email/i), "invalid");
     await userEvent.type(screen.getByLabelText(/^mot de passe/i), "short");
+    await userEvent.click(submit);
 
     expect(await screen.findByText("Adresse email invalide")).toBeInTheDocument();
     expect(await screen.findByText("Minimum 8 caractères")).toBeInTheDocument();
-    expect(submit).toBeDisabled();
+    expect(login).not.toHaveBeenCalled();
   });
 
   it("shows server errors", async () => {
@@ -91,5 +101,65 @@ describe("AuthForm", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Email ou mot de passe incorrect.",
     );
+  });
+
+  it("redirects a login to a safe next path", async () => {
+    currentSearchParams = new URLSearchParams("next=/app/profile");
+    login.mockResolvedValue({ accessToken: "access-token", refreshToken: "refresh-token" });
+    render(<AuthForm mode="login" />);
+
+    await userEvent.type(screen.getByLabelText(/email/i), "candidate@sovrum.ch");
+    await userEvent.type(screen.getByLabelText(/^mot de passe/i), "secure-password");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /se connecter/i })).toBeEnabled();
+    });
+    await userEvent.click(screen.getByRole("button", { name: /se connecter/i }));
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/app/profile");
+    });
+  });
+
+  it("falls back to /app for malicious next paths", async () => {
+    currentSearchParams = new URLSearchParams("next=https://evil.com");
+    login.mockResolvedValue({ accessToken: "access-token", refreshToken: "refresh-token" });
+    render(<AuthForm mode="login" />);
+
+    await userEvent.type(screen.getByLabelText(/email/i), "candidate@sovrum.ch");
+    await userEvent.type(screen.getByLabelText(/^mot de passe/i), "secure-password");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /se connecter/i })).toBeEnabled();
+    });
+    await userEvent.click(screen.getByRole("button", { name: /se connecter/i }));
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/app");
+    });
+  });
+
+  it("shows a Freemium welcome toast after registration", async () => {
+    registerCandidate.mockResolvedValue({
+      accessToken: "access-token",
+      refreshToken: "refresh-token",
+    });
+    render(<AuthForm mode="register" />);
+
+    await userEvent.type(screen.getByLabelText(/prénom/i), "Ada");
+    await userEvent.type(
+      screen.getByLabelText(/nom/i, { selector: 'input[name="lastName"]' }),
+      "Lovelace",
+    );
+    await userEvent.type(screen.getByLabelText(/email/i), "ada@sovrum.ch");
+    await userEvent.type(screen.getByLabelText(/^mot de passe/i), "SecurePass123!");
+    await userEvent.type(screen.getByLabelText(/confirmer le mot de passe/i), "SecurePass123!");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /créer le compte/i })).toBeEnabled();
+    });
+    await userEvent.click(screen.getByRole("button", { name: /créer le compte/i }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith("success", "Bienvenue, plan Freemium");
+      expect(replace).toHaveBeenCalledWith("/app");
+    });
   });
 });
