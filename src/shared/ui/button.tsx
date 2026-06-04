@@ -7,21 +7,22 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+    "bg-primary text-primary-foreground shadow-control hover:bg-primary/90 active:bg-primary/95",
   secondary:
-    "border border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/70",
-  ghost: "text-foreground hover:bg-muted/70",
+    "border border-border bg-card text-foreground shadow-sm hover:border-primary/40 hover:bg-muted/70 active:bg-muted",
+  ghost: "text-foreground hover:bg-muted/70 active:bg-muted",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   sm: "h-9 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  md: "h-10 px-control-x text-sm",
   lg: "h-12 px-5 text-base",
 };
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
+  loading?: boolean;
   variant?: ButtonVariant;
   size?: ButtonSize;
 }
@@ -31,27 +32,43 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     {
       asChild = false,
       className,
+      disabled,
+      loading = false,
       size = "md",
       variant = "primary",
       type = "button",
+      children,
       ...props
     },
     ref,
   ) => {
     const Comp = asChild ? Slot : "button";
+    const isDisabled = disabled || loading;
+    const loadingIndicator = loading ? (
+      <span
+        aria-hidden="true"
+        className="h-4 w-4 animate-spin rounded-badge border-2 border-current border-r-transparent opacity-80"
+      />
+    ) : null;
 
     return (
       <Comp
+        aria-busy={loading || undefined}
+        aria-disabled={asChild && isDisabled ? true : undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition focus-visible:outline-none focus-visible:shadow-focus-ring disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition focus-visible:outline-none focus-visible:shadow-focus-ring disabled:pointer-events-none disabled:opacity-55 data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-55",
           variantClasses[variant],
           sizeClasses[size],
           className,
         )}
+        data-disabled={asChild && isDisabled ? true : undefined}
+        disabled={asChild ? undefined : isDisabled}
         ref={ref}
         type={asChild ? undefined : type}
         {...props}
-      />
+      >
+        {asChild ? children : <>{loadingIndicator}{children}</>}
+      </Comp>
     );
   },
 );

@@ -27,9 +27,23 @@ const config: Config = {
         sans: ["ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
+      spacing: {
+        "control-x": "var(--space-control-x)",
+        "control-y": "var(--space-control-y)",
+        card: "var(--space-card)",
+      },
+      borderRadius: {
+        control: "var(--radius-control)",
+        card: "var(--radius-card)",
+        badge: "var(--radius-badge)",
+      },
       boxShadow: {
-        "focus-ring": "0 0 0 4px rgb(var(--color-primary) / 0.16)",
-        panel: "0 18px 60px rgb(4 18 54 / 0.12)",
+        "focus-ring": "0 0 0 var(--focus-ring-width) rgb(var(--focus-ring-color) / 0.16)",
+        control: "var(--shadow-control)",
+        panel: "var(--shadow-panel)",
+      },
+      ringColor: {
+        focus: "rgb(var(--focus-ring-color) / <alpha-value>)",
       },
     },
   },
