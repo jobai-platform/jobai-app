@@ -13,18 +13,18 @@ export function PublicLayout({
 }) {
   if (variant === "marketing") {
     return (
-      <div className="marketing-page min-h-screen">
-        <div className="announcement-bar flex h-10 items-center justify-center border-b px-4 text-center text-sm font-semibold">
-          <span>Recherche d&apos;emploi par agent IA - fait en Suisse, sans partage de données</span>
+      <div className="min-h-screen bg-[#050507]">
+        <div className="flex h-10 items-center justify-center bg-[#050507] px-4 text-center text-sm font-semibold text-white">
+          <span>Parcours carrière IA souverains suisses</span>
           <ChevronRight aria-hidden="true" className="ml-2 h-4 w-4" />
         </div>
         <header className="absolute left-0 right-0 top-10 z-30 mx-auto flex w-full max-w-[1500px] items-center justify-between px-8 py-7 text-white sm:px-10 lg:px-12">
           <div className="flex items-center gap-10">
             <Link className="flex items-center gap-3" href="/">
               <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/50 text-sm font-black text-white">
-                S
+                J
               </span>
-              <span className="text-2xl font-semibold tracking-normal">Sovrum</span>
+              <span className="text-2xl font-semibold tracking-normal">JobAI</span>
             </Link>
             <nav aria-label="Navigation principale" className="hidden items-center gap-8 text-sm font-semibold text-white/88 md:flex">
               <Link className="inline-flex items-center gap-1 transition hover:text-white" href="/app/search-agent">
@@ -67,10 +67,10 @@ export function PublicLayout({
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
         <Link className="flex items-center gap-3" href="/">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-sm font-black text-primary-foreground">
-            S
+            J
           </span>
           <span className="font-mono text-sm font-semibold uppercase tracking-normal">
-            Sovrum
+            JobAI
           </span>
         </Link>
         <nav aria-label="Navigation principale" className="flex items-center gap-2">
