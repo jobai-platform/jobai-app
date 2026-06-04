@@ -1,7 +1,6 @@
 "use client";
 
-import { CheckCircle2, Info, TriangleAlert, XCircle } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ToastKind } from "./toast";
 
 type ToastMessage = {
@@ -14,41 +13,6 @@ type ToastEvent = CustomEvent<{
   kind: ToastKind;
   message: string;
 }>;
-
-const toastConfig = {
-  success: {
-    icon: CheckCircle2,
-    className: "border-success/25 bg-card text-foreground",
-    iconClassName: "text-success",
-    label: "Succès",
-  },
-  error: {
-    icon: XCircle,
-    className: "border-danger/25 bg-card text-foreground",
-    iconClassName: "text-danger",
-    label: "Erreur",
-  },
-  warning: {
-    icon: TriangleAlert,
-    className: "border-warning/25 bg-card text-foreground",
-    iconClassName: "text-warning",
-    label: "Attention",
-  },
-  info: {
-    icon: Info,
-    className: "border-primary/25 bg-card text-foreground",
-    iconClassName: "text-primary",
-    label: "Information",
-  },
-} satisfies Record<
-  ToastKind,
-  {
-    icon: typeof CheckCircle2;
-    className: string;
-    iconClassName: string;
-    label: string;
-  }
->;
 
 export function Toaster() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -86,38 +50,18 @@ export function Toaster() {
     return null;
   }
 
-  return (
-    <div
-      aria-live={toast.kind === "error" ? "assertive" : "polite"}
-      className="fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] sm:right-6 sm:top-6 sm:max-w-sm"
-    >
-      <ToastSurface kind={toast.kind} message={toast.message} />
-    </div>
-  );
-}
-
-export function ToastSurface({
-  kind,
-  message,
-}: {
-  kind: ToastKind;
-  message: string;
-}) {
-  const config = toastConfig[kind];
-  const Icon = config.icon;
+  const tone =
+    toast.kind === "success"
+      ? "border-[#0f7a4d] bg-[#f0fff8] text-[#0f5132]"
+      : "border-[#b42318] bg-[#fff5f4] text-[#7a271a]";
 
   return (
     <div
-      className={`flex w-full min-w-0 items-start gap-3 rounded-card border px-4 py-3 text-sm font-medium shadow-panel ${config.className}`}
+      aria-live="polite"
+      className={`fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] rounded-[8px] border px-4 py-3 text-[14px] font-medium shadow-[0_18px_45px_rgba(26,26,26,0.14)] sm:right-6 sm:top-6 sm:max-w-sm ${tone}`}
       role="status"
     >
-      <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${config.iconClassName}`} />
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {config.label}
-        </p>
-        <p className="mt-1 leading-5">{message}</p>
-      </div>
+      {toast.message}
     </div>
   );
 }
