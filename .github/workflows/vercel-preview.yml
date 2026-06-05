@@ -105,6 +105,9 @@ jobs:
             echo "Frontend API base URL: $api_base_url"
             echo "Health check: $health_url"
           } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
 
       - name: Wait for matching backend preview
         run: node .github/scripts/wait-for-preview-backend.mjs
