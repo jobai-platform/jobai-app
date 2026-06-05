@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   check:
-    name: lint, typecheck, test
+    name: lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -49,11 +49,16 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Build
+        run: pnpm build
+
   deploy:
     name: deploy feature preview
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
 
     steps:
       - name: Checkout
@@ -84,12 +89,45 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
+      - name: Resolve matching backend preview
+        id: backend
+        run: |
+          backend_origin="$(node .github/scripts/resolve-preview-backend-deployment.mjs)"
+          api_base_url="${backend_origin%/}/api/v1"
+          health_url="${backend_origin%/}/health"
+          echo "origin=$backend_origin" >> "$GITHUB_OUTPUT"
+          echo "api_base_url=$api_base_url" >> "$GITHUB_OUTPUT"
+          echo "health_url=$health_url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Preview backend wiring"
+            printf 'Branch: `%s`\n' "$GITHUB_REF_NAME"
+            echo "Backend preview origin: $backend_origin"
+            echo "Frontend API base URL: $api_base_url"
+            echo "Health check: $health_url"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+
+      - name: Wait for matching backend preview
+        run: node .github/scripts/wait-for-preview-backend.mjs
+        env:
+          PREVIEW_BACKEND_URL: ${{ steps.backend.outputs.origin }}
+
       - name: Deploy branch preview
         id: deploy
         run: |
-          deployment_url="$(pnpm dlx vercel@latest deploy --target=preview --yes --token=${{ secrets.VERCEL_TOKEN }} --meta githubCommitRef=${GITHUB_REF_NAME} --meta githubCommitSha=${GITHUB_SHA})"
+          deployment_url="$(pnpm dlx vercel@latest deploy --target=preview --yes --token=${{ secrets.VERCEL_TOKEN }} --build-env NEXT_PUBLIC_API_BASE_URL=${{ steps.backend.outputs.api_base_url }} --env NEXT_PUBLIC_API_BASE_URL=${{ steps.backend.outputs.api_base_url }} --meta githubCommitRef=${GITHUB_REF_NAME} --meta githubCommitSha=${GITHUB_SHA} --meta backendPreviewUrl=${{ steps.backend.outputs.origin }})"
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
           echo "Feature preview deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
+          echo "NEXT_PUBLIC_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}" >> "$GITHUB_STEP_SUMMARY"
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Verify backend CORS for frontend preview
+        run: node .github/scripts/verify-preview-cors.mjs
+        env:
+          PREVIEW_BACKEND_ORIGIN: ${{ steps.backend.outputs.origin }}
+          PREVIEW_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}
+          FRONTEND_PREVIEW_URL: ${{ steps.deploy.outputs.url }}

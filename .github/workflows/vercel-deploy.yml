@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   check:
-    name: lint, typecheck, test
+    name: lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -47,6 +47,9 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Build
+        run: pnpm build
 
   deploy:
     name: deploy production
