@@ -42,7 +42,14 @@
 - [x] `pnpm build`.
 - [x] Vercel CLI help confirms `--build-env`, `--env`, and `--meta` deploy flags.
 
-## Task 7: Post-Merge Cleanup
+## Task 7: Production-Ready CI Gates
+
+- [x] Add Next build to `Frontend CI`.
+- [x] Add Next build to Vercel preview/develop/production pre-deploy checks.
+- [x] Add Chromium Playwright smoke job to `Frontend CI`.
+- [x] Add `pnpm test:e2e:chromium` script for a stable PR smoke gate.
+
+## Task 8: Post-Merge Cleanup
 
 - [x] Keep existing frontend preview deletion on PR merge into `develop`.
 - [x] Add backend `jobai-api` preview deployment deletion for the same feature branch.

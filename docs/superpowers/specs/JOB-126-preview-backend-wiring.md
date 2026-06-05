@@ -31,7 +31,8 @@ Chosen model: branch-specific backend deployment discovery in the frontend Verce
 
 ## Verification
 
-- CI check job still runs `pnpm lint`, `pnpm typecheck`, `pnpm test` before deploy.
+- CI check job runs `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` before deploy.
+- Pull-request CI also runs a Chromium Playwright smoke suite through `pnpm test:e2e:chromium`.
 - Deploy job resolves the backend preview deployment URL through Vercel API.
 - Deploy job waits on preview backend `/health`.
 - Vercel preview deploy receives `NEXT_PUBLIC_API_BASE_URL` using `--build-env` and `--env`.
@@ -45,6 +46,14 @@ Chosen model: branch-specific backend deployment discovery in the frontend Verce
 - GitHub variable `VERCEL_BACKEND_PROJECT_ID` is recommended and should be `prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK`.
 - Backend preview deployment must exist for the same branch before frontend deploy reaches the resolve step.
 - Cleanup workflow uses the same backend project ID to remove branch preview deployments after merge.
+
+## Stability Gates
+
+- `Frontend CI` on PRs and protected branches: lint, typecheck, Vitest, Next build, Chromium E2E.
+- `Vercel Feature Preview`: lint, typecheck, Vitest, Next build, backend preview resolution, backend health, frontend deploy, CORS gate.
+- `Vercel Develop`: lint, typecheck, Vitest, Next build, deploy to develop target.
+- `Vercel Production`: lint, typecheck, Vitest, Next build, deploy to production target.
+- `Vercel Preview Cleanup`: deletes frontend and backend preview deployments for merged feature branches.
 
 ## Constraints
 

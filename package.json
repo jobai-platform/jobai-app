@@ -13,6 +13,7 @@
     "test:ui": "vitest --ui",
     "e2e": "playwright test",
     "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium",
     "storybook": "HOME=$PWD STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006",
     "build-storybook": "HOME=$PWD STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
