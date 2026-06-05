@@ -25,6 +25,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
 
     steps:
       - name: Resolve branch
@@ -59,6 +61,35 @@ jobs:
               --header "Authorization: Bearer $VERCEL_TOKEN" \
               "https://api.vercel.com/v13/deployments/$deployment_id?teamId=$VERCEL_ORG_ID"
             echo "Deleted deployment $deployment_id" >> "$GITHUB_STEP_SUMMARY"
+          done
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+
+      - name: List backend deployments for branch
+        id: backend_deployments
+        run: |
+          encoded_branch="$(node -e "console.log(encodeURIComponent(process.argv[1]))" "${{ steps.branch.outputs.name }}")"
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_BACKEND_PROJECT_ID&teamId=$VERCEL_ORG_ID&branch=$encoded_branch&target=preview&limit=100" \
+            --output backend-deployments.json
+          count="$(jq '.deployments | length' backend-deployments.json)"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Found $count backend preview deployment(s)." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+
+      - name: Delete backend deployments
+        if: steps.backend_deployments.outputs.count != '0'
+        run: |
+          jq -r '.deployments[].uid' backend-deployments.json | while read -r deployment_id; do
+            curl --fail --silent --show-error \
+              --request DELETE \
+              --header "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v13/deployments/$deployment_id?teamId=$VERCEL_ORG_ID"
+            echo "Deleted backend deployment $deployment_id" >> "$GITHUB_STEP_SUMMARY"
           done
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

@@ -4,14 +4,15 @@
 
 ## Task 1: CI Coordination Model
 
-- [x] Choose branch-specific CI env injection.
+- [x] Choose branch-specific backend deployment discovery through Vercel API.
 - [x] Document no-production-fallback behavior.
+- [x] Document current no-custom-domain constraint.
 
-## Task 2: URL Resolution
+## Task 2: Backend Preview Discovery
 
-- [x] Add branch slug resolver script.
-- [x] Support configurable `PREVIEW_API_BASE_DOMAIN` with default `preview-api.sovrum.dev`.
-- [x] Keep slug DNS-safe and deterministic.
+- [x] Add backend deployment resolver script.
+- [x] Query backend Vercel project `jobai-api` for READY deployment on matching branch.
+- [x] Support `VERCEL_BACKEND_PROJECT_ID` override and `PREVIEW_BACKEND_BRANCH` debug override.
 
 ## Task 3: Backend Readiness
 
@@ -33,18 +34,25 @@
 ## Task 6: Validation
 
 - [x] `node --check` preview scripts.
-- [x] YAML parse smoke for `.github/workflows/vercel-preview.yml`.
-- [x] `pnpm test .github/scripts/preview-backend-url.test.mjs` — 5 passed.
+- [x] YAML parse smoke for `.github/workflows/vercel-preview.yml` and `.github/workflows/vercel-preview-cleanup.yml`.
+- [x] `pnpm test .github/scripts/resolve-preview-backend-deployment.test.mjs`.
 - [x] `pnpm lint`.
 - [x] `pnpm typecheck`.
-- [x] `pnpm test` — 103 passed.
-- [x] `pnpm build` — Next production build passed.
+- [x] `pnpm test` — 100 passed.
+- [x] `pnpm build`.
 - [x] Vercel CLI help confirms `--build-env`, `--env`, and `--meta` deploy flags.
+
+## Task 7: Post-Merge Cleanup
+
+- [x] Keep existing frontend preview deletion on PR merge into `develop`.
+- [x] Add backend `jobai-api` preview deployment deletion for the same feature branch.
+- [x] Keep Neon/database cleanup out of scope for JOB-128.
 
 ## CI Preview Contract
 
-- Backend origin: `https://<branch-slug>.preview-api.sovrum.dev`.
-- Frontend API base: `https://<branch-slug>.preview-api.sovrum.dev/api/v1`.
+- Backend origin: discovered READY `jobai-api-*.vercel.app` deployment for matching branch.
+- Frontend API base: `<backend-origin>/api/v1`.
 - Health gate: `GET /health` before deploy.
 - CORS gate: `OPTIONS /api/v1/users/me` with the actual Vercel preview origin after deploy.
+- Vercel cleanup: delete frontend and backend preview deployments for the branch once PR is merged into `develop`.
 - Fallback: no production/staging fallback; CI fails if preview backend or CORS is not ready.

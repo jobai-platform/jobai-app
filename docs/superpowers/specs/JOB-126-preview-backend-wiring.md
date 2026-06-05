@@ -2,36 +2,28 @@
 
 ## Goal
 
-Each feature frontend Vercel preview must call the matching backend preview URL backed by the branch Neon database, not shared staging or production.
+Each feature frontend Vercel preview must call the matching backend Vercel preview backed by the branch Neon database, not shared staging or production.
+
+## Current Constraint
+
+`api.sovrum.dev` / `preview-api.sovrum.dev` is not purchased yet. The frontend workflow therefore uses the existing backend Vercel project `jobai-api` and discovers the READY deployment for the matching branch through the Vercel API.
 
 ## Coordination Model
 
-Chosen model: branch-specific CI injection in the frontend Vercel preview workflow.
+Chosen model: branch-specific backend deployment discovery in the frontend Vercel preview workflow.
 
-- Frontend feature workflow computes a DNS-safe branch slug from `GITHUB_REF_NAME`.
-- Backend preview origin resolves to `https://<branch-slug>.preview-api.sovrum.dev`.
-- The workflow waits for `GET /health` on that backend origin before deploying the frontend preview.
-- The frontend deploy receives `NEXT_PUBLIC_API_BASE_URL=https://<branch-slug>.preview-api.sovrum.dev/api/v1` as explicit Vercel build-time and runtime env vars, because frontend adapters call version-relative paths such as `/auth/login` and `/users/me`.
+- Frontend feature workflow asks Vercel for READY deployments in backend project `jobai-api` for `GITHUB_REF_NAME`.
+- The backend project ID defaults to `prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK` and can be overridden with GitHub variable `VERCEL_BACKEND_PROJECT_ID`.
+- Optional override `PREVIEW_BACKEND_BRANCH` can target a different backend branch during manual/debug runs, but normal feature previews should use the same branch name.
+- The workflow waits for `GET /health` on the discovered backend deployment origin before deploying the frontend preview.
+- The frontend deploy receives `NEXT_PUBLIC_API_BASE_URL=<backend-vercel-deployment>/api/v1` as explicit Vercel build-time and runtime env vars.
 - After frontend deploy, CI verifies CORS with the actual Vercel preview URL against `/api/v1/users/me` preflight.
 - The CI summary prints the branch, backend origin, frontend API base URL, health URL and frontend preview URL.
-
-## Slug Contract
-
-Branch names are converted into DNS-safe labels:
-
-1. Lowercase.
-2. Strip accents.
-3. Replace any non `[a-z0-9]` run with `-`.
-4. Trim leading/trailing `-`.
-5. Cap at 63 chars; long labels receive an 8-char SHA-256 suffix.
-
-Example:
-
-`feature/job-126-08-frontendplatform-wire-vercel-previews-to-matching-backend`
-→ `feature-job-126-08-frontendplatform-wire-vercel-previe-6a0b2ce0`.
+- On PR merge into `develop`, the cleanup workflow deletes frontend preview deployments and backend `jobai-api` preview deployments for the feature branch.
 
 ## Safety Behavior
 
+- If no READY backend preview deployment exists for the branch, frontend preview deploy fails.
 - If backend `/health` is not ready within the retry budget, frontend preview deploy fails.
 - If CORS does not allow the actual frontend preview origin with credentials, CI fails after deploy.
 - There is no fallback to production or shared staging in feature preview CI.
@@ -40,13 +32,23 @@ Example:
 ## Verification
 
 - CI check job still runs `pnpm lint`, `pnpm typecheck`, `pnpm test` before deploy.
+- Deploy job resolves the backend preview deployment URL through Vercel API.
 - Deploy job waits on preview backend `/health`.
 - Vercel preview deploy receives `NEXT_PUBLIC_API_BASE_URL` using `--build-env` and `--env`.
 - CI verifies `OPTIONS /api/v1/users/me` accepts the generated Vercel preview origin and credentials.
-- Manual preview QA should verify browser calls to `/api/v1/...` target the matching `preview-api.sovrum.dev` host.
+- Manual preview QA should verify browser calls to `/api/v1/...` target the discovered `jobai-api-*.vercel.app` backend deployment.
+
+## Vercel Requirements
+
+- GitHub secret `VERCEL_TOKEN` must be able to read deployments for both frontend and backend projects.
+- GitHub secret `VERCEL_ORG_ID` must match backend `.vercel/project.json` org `team_tIMQ00Eyf9XsHbE9a9LPyaVv`.
+- GitHub variable `VERCEL_BACKEND_PROJECT_ID` is recommended and should be `prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK`.
+- Backend preview deployment must exist for the same branch before frontend deploy reaches the resolve step.
+- Cleanup workflow uses the same backend project ID to remove branch preview deployments after merge.
 
 ## Constraints
 
-- Backend DNS and CORS policy must use the same branch slug contract.
+- Backend CORS is currently exact allowlist only; `env.vercel.preview` still points to `https://jobai-app.vercel.app`, so preview CORS will fail until backend env/workflow allows the actual frontend preview origin.
 - OAuth callback/cookie policy remains governed by JOB-127 security decisions.
-- Preview cleanup of backend/Neon remains JOB-128.
+- Neon/database branch cleanup remains JOB-128; this PR only deletes Vercel preview deployments.
+- Once `api.sovrum.dev` is purchased, this can be simplified to a custom-domain branch alias contract.

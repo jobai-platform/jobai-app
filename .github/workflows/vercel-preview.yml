@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PREVIEW_API_BASE_DOMAIN: preview-api.sovrum.dev
+      VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
 
     steps:
       - name: Checkout
@@ -89,7 +89,7 @@ jobs:
       - name: Resolve matching backend preview
         id: backend
         run: |
-          backend_origin="$(node .github/scripts/preview-backend-url.mjs)"
+          backend_origin="$(node .github/scripts/resolve-preview-backend-deployment.mjs)"
           api_base_url="${backend_origin%/}/api/v1"
           health_url="${backend_origin%/}/health"
           echo "origin=$backend_origin" >> "$GITHUB_OUTPUT"
