@@ -19,6 +19,13 @@ export class ConflictError extends AuthError {
   }
 }
 
+export class InvalidTokenError extends AuthError {
+  constructor(message = "Invalid or expired password reset token") {
+    super(message);
+    this.name = "InvalidTokenError";
+  }
+}
+
 export class SessionExpiredError extends AuthError {
   constructor(message = "Session expired, please login again") {
     super(message);

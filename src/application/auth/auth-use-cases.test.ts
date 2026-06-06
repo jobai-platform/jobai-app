@@ -7,6 +7,8 @@ import type {
   LinkedInOAuthCallbackInput,
   LoginCredentials,
   RegisterCandidateInput,
+  RequestPasswordResetInput,
+  ResetPasswordInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
@@ -14,6 +16,8 @@ import type { SessionStore } from "@/domain/auth/session-store";
 class FakeAuthRepository implements AuthRepository {
   login = vi.fn<(credentials: LoginCredentials) => Promise<AuthSession>>();
   registerCandidate = vi.fn<(input: RegisterCandidateInput) => Promise<AuthSession>>();
+  requestPasswordReset = vi.fn<(input: RequestPasswordResetInput) => Promise<void>>();
+  resetPassword = vi.fn<(input: ResetPasswordInput) => Promise<void>>();
   logout = vi.fn<() => Promise<void>>();
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
   linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
@@ -224,6 +228,56 @@ describe("createAuthUseCases", () => {
     });
   });
 
+  describe("password reset", () => {
+    it("delegates a valid forgot-password request without touching the session", async () => {
+      repository.requestPasswordReset.mockResolvedValue();
+
+      await services.requestPasswordReset({ email: "candidate@sovrum.ch" });
+
+      expect(repository.requestPasswordReset).toHaveBeenCalledWith({
+        email: "candidate@sovrum.ch",
+      });
+      expect(store.getSession()).toBeNull();
+    });
+
+    it("does not request a reset for invalid emails", async () => {
+      await expect(services.requestPasswordReset({ email: "invalid" })).rejects.toThrow();
+
+      expect(repository.requestPasswordReset).not.toHaveBeenCalled();
+    });
+
+    it("returns success when password reset delivery fails", async () => {
+      repository.requestPasswordReset.mockRejectedValue(new Error("mail unavailable"));
+
+      await expect(
+        services.requestPasswordReset({ email: "candidate@sovrum.ch" }),
+      ).resolves.toBeUndefined();
+    });
+
+    it("delegates a valid reset-password payload without creating a session", async () => {
+      repository.resetPassword.mockResolvedValue();
+
+      await services.resetPassword({
+        password: "SecurePass123!",
+        token: "reset-token",
+      });
+
+      expect(repository.resetPassword).toHaveBeenCalledWith({
+        password: "SecurePass123!",
+        token: "reset-token",
+      });
+      expect(store.getSession()).toBeNull();
+    });
+
+    it("blocks weak passwords before calling reset-password", async () => {
+      await expect(
+        services.resetPassword({ password: "weak", token: "reset-token" }),
+      ).rejects.toThrow();
+
+      expect(repository.resetPassword).not.toHaveBeenCalled();
+    });
+  });
+
   describe("refreshSession", () => {
     it("updates access token on success", async () => {
       store.saveSession(mockSession);
@@ -298,6 +352,7 @@ describe("createAuthUseCases", () => {
       expect(repository.linkedInOAuthCallback).toHaveBeenCalledWith({
         code: "linkedin-code",
         redirectUri: "https://sovrum.ch/auth/linkedin/callback",
+        state: "valid-state",
       });
       expect(result).toEqual({
         tokens: authTokens,

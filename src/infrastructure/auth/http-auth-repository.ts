@@ -9,6 +9,7 @@ import { SingleFlightRefreshGuard } from "@/application/auth/single-flight-refre
 import {
   AuthError,
   ConflictError,
+  InvalidTokenError,
   SessionExpiredError,
   UnauthorizedError,
 } from "@/domain/auth/auth-errors";
@@ -18,20 +19,27 @@ import type {
   LinkedInOAuthCallbackResult,
   LoginCredentials,
   RegisterCandidateInput,
+  RequestPasswordResetInput,
+  ResetPasswordInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession, AuthUser } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
 import { env } from "@/shared/config/env";
 
-type AuthSessionDto = {
+const COOKIE_REFRESH_TOKEN = "__cookie_refresh_token__";
+
+type AccessTokenDto = {
   accessToken?: string;
-  refreshToken?: string;
   access_token?: string;
-  refresh_token?: string;
+  tokenType?: string;
+  token_type?: string;
+};
+
+type RegisterDto = AccessTokenDto & {
   user: AuthUser;
 };
 
-type LinkedInOAuthCallbackDto = AuthSessionDto & {
+type LinkedInOAuthCallbackDto = AccessTokenDto & {
   isNewUser?: boolean;
   is_new_user?: boolean;
 };
@@ -71,13 +79,13 @@ export class HttpAuthRepository implements AuthRepository {
         password: credentials.password,
         username: credentials.email,
       });
-      const response = await this.client.post<AuthSessionDto>("/auth/login", body, {
+      const response = await this.client.post<AccessTokenDto>("/auth/token", body, {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
         skipAuthRefresh: true,
       } as AxiosRequestConfig);
-      return toAuthSession(response.data);
+      return this.createSessionFromAccessToken(response.data);
     } catch (error) {
       throw toAuthError(error);
     }
@@ -85,12 +93,32 @@ export class HttpAuthRepository implements AuthRepository {
 
   async registerCandidate(input: RegisterCandidateInput): Promise<AuthSession> {
     try {
-      const response = await this.client.post<AuthSessionDto>("/auth/register", input, {
+      const response = await this.client.post<RegisterDto>("/auth/register", toRegisterRequest(input), {
         skipAuthRefresh: true,
       } as AxiosRequestConfig);
-      return toAuthSession(response.data);
+      return toAuthSessionFromRegister(response.data);
     } catch (error) {
       throw toAuthError(error);
+    }
+  }
+
+  async requestPasswordReset(input: RequestPasswordResetInput): Promise<void> {
+    try {
+      await this.client.post("/auth/password/forgot", input, {
+        skipAuthRefresh: true,
+      } as AxiosRequestConfig);
+    } catch (error) {
+      throw toAuthError(error);
+    }
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    try {
+      await this.client.post("/auth/password/reset", input, {
+        skipAuthRefresh: true,
+      } as AxiosRequestConfig);
+    } catch (error) {
+      throw toPasswordResetError(error);
     }
   }
 
@@ -109,11 +137,14 @@ export class HttpAuthRepository implements AuthRepository {
     void refreshToken;
 
     try {
-      const response = await this.client.post<AuthSessionDto>("/auth/refresh", undefined, {
+      const response = await this.client.post<AccessTokenDto>("/auth/refresh", undefined, {
         skipAuthRefresh: true,
         withCredentials: true,
       } as AxiosRequestConfig);
-      return toAuthSession(response.data);
+      const accessToken = getAccessToken(response.data);
+      const currentSession = this.sessionStore.getSession();
+      const user = currentSession?.user ?? await this.fetchUserWithAccessToken(accessToken);
+      return toAuthSessionFromToken(accessToken, user);
     } catch (error) {
       throw toAuthError(error);
     }
@@ -125,10 +156,10 @@ export class HttpAuthRepository implements AuthRepository {
     try {
       const response = await this.client.post<LinkedInOAuthCallbackDto>(
         "/auth/linkedin/callback",
-        input,
+        toLinkedInCallbackRequest(input),
         { skipAuthRefresh: true } as AxiosRequestConfig,
       );
-      const session = toAuthSession(response.data);
+      const session = await this.createSessionFromAccessToken(response.data);
       return {
         ...session,
         isNewUser: response.data.isNewUser ?? response.data.is_new_user ?? false,
@@ -145,6 +176,22 @@ export class HttpAuthRepository implements AuthRepository {
     } catch (error) {
       throw toAuthError(error);
     }
+  }
+
+  private async createSessionFromAccessToken(dto: AccessTokenDto): Promise<AuthSession> {
+    const accessToken = getAccessToken(dto);
+    const user = await this.fetchUserWithAccessToken(accessToken);
+    return toAuthSessionFromToken(accessToken, user);
+  }
+
+  private async fetchUserWithAccessToken(accessToken: string): Promise<AuthUser> {
+    const response = await this.client.get<AuthUser>("/users/me", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      skipAuthRefresh: true,
+    } as AxiosRequestConfig);
+    return response.data;
   }
 
   private installAuthInterceptors() {
@@ -243,19 +290,45 @@ function isAuthRefreshUrl(url?: string) {
   return Boolean(url?.includes("/auth/refresh"));
 }
 
-function toAuthSession(dto: AuthSessionDto): AuthSession {
-  const accessToken = dto.accessToken ?? dto.access_token;
-  const refreshToken = dto.refreshToken ?? dto.refresh_token;
+function toRegisterRequest(input: RegisterCandidateInput) {
+  return {
+    email: input.email,
+    first_name: input.first_name,
+    last_name: input.last_name,
+    password: input.password,
+  };
+}
 
-  if (!accessToken || !refreshToken || !dto.user) {
+function toLinkedInCallbackRequest(input: LinkedInOAuthCallbackInput) {
+  return {
+    code: input.code,
+    redirect_uri: input.redirectUri,
+    state: input.state,
+  };
+}
+
+function toAuthSessionFromRegister(dto: RegisterDto): AuthSession {
+  return toAuthSessionFromToken(getAccessToken(dto), dto.user);
+}
+
+function toAuthSessionFromToken(accessToken: string, user: AuthUser): AuthSession {
+  if (!accessToken || !user) {
     throw new AuthError("Invalid auth response");
   }
 
   return {
     accessToken,
-    refreshToken,
-    user: dto.user,
+    refreshToken: COOKIE_REFRESH_TOKEN,
+    user,
   };
+}
+
+function getAccessToken(dto: AccessTokenDto): string {
+  const accessToken = dto.accessToken ?? dto.access_token;
+  if (!accessToken) {
+    throw new AuthError("Invalid auth response");
+  }
+  return accessToken;
 }
 
 function toAuthError(error: unknown) {
@@ -280,6 +353,14 @@ function toAuthError(error: unknown) {
   }
 
   return error;
+}
+
+function toPasswordResetError(error: unknown) {
+  if (axios.isAxiosError(error) && error.response?.status === 400) {
+    return new InvalidTokenError();
+  }
+
+  return toAuthError(error);
 }
 
 function toSessionExpiredError(error: unknown) {

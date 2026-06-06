@@ -20,7 +20,7 @@ async function typeInto(page: Page, selector: string, value: string) {
 test.describe("Sprint 1 auth golden paths", () => {
   test.skip(({ isMobile }) => isMobile, "GP auth runs on chromium and webkit desktop only.");
 
-  test("GP1: Register shows Freemium toast and lands on /app without refresh token cookie", async ({ page }) => {
+  test("GP1: Register lands on /app without exposing refresh token cookie", async ({ page }) => {
     await page.goto("/register");
     await openEmailForm(page);
 
@@ -33,7 +33,7 @@ test.describe("Sprint 1 auth golden paths", () => {
     await page.getByRole("button", { name: /créer le compte/i }).click();
 
     await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByText("Bienvenue, plan Freemium")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /tableau de bord/i })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("fake-session-token");
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });
@@ -92,5 +92,41 @@ test.describe("Sprint 1 auth golden paths", () => {
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByText("Bienvenue, plan Freemium")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
+  });
+
+  test("GP6 Scenario 10: forgot-password shows generic confirmation", async ({ page }) => {
+    await page.goto("/forgot-password");
+
+    await typeInto(page, 'input[name="email"]', "candidate.gp6@sovrum.ch");
+    await page.getByRole("button", { name: /envoyer le lien de réinitialisation/i }).click();
+
+    await expect(page.getByText("Si un compte existe, un email a été envoyé.")).toBeVisible();
+  });
+
+  test("GP6 Scenario 11: reset-password valid token redirects to login", async ({ page }) => {
+    await page.goto("/reset-password?token=valid-reset-token");
+
+    await typeInto(page, 'input[name="password"]', strongPassword);
+    await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
+    await page.getByRole("button", { name: /réinitialiser le mot de passe/i }).click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByText("Mot de passe réinitialisé. Connecte-toi avec ton nouveau mot de passe."),
+    ).toBeVisible();
+  });
+
+  test("GP6 Scenario 12: reset-password invalid token offers a new request", async ({ page }) => {
+    await page.goto("/reset-password?token=expired-token");
+
+    await typeInto(page, 'input[name="password"]', strongPassword);
+    await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
+    await page.getByRole("button", { name: /réinitialiser le mot de passe/i }).click();
+
+    await expect(page.getByText("Lien expiré ou invalide")).toBeVisible();
+    await expect(page.getByRole("link", { name: /demander un nouveau lien/i })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
   });
 });

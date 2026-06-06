@@ -28,6 +28,8 @@ function mockServices() {
       logout: vi.fn(),
       refreshSession: vi.fn(),
       registerCandidate,
+      requestPasswordReset: vi.fn(),
+      resetPassword: vi.fn(),
       startLinkedInOAuth: vi.fn(),
     },
     profile: {} as ReturnType<typeof createApplicationServices>["profile"],
