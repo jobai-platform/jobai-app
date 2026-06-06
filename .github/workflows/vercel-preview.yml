@@ -116,6 +116,7 @@ jobs:
         run: node .github/scripts/wait-for-preview-backend.mjs
         env:
           PREVIEW_BACKEND_URL: ${{ steps.backend.outputs.origin }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
       - name: Deploy branch preview
         id: deploy
@@ -134,3 +135,4 @@ jobs:
           PREVIEW_BACKEND_ORIGIN: ${{ steps.backend.outputs.origin }}
           PREVIEW_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}
           FRONTEND_PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}

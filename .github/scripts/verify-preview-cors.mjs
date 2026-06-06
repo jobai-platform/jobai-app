@@ -1,10 +1,11 @@
 const backendOrigin = process.env.PREVIEW_BACKEND_ORIGIN;
 const apiBaseUrl = process.env.PREVIEW_API_BASE_URL;
 const frontendPreviewUrl = process.env.FRONTEND_PREVIEW_URL;
+const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
-if (!backendOrigin || !apiBaseUrl || !frontendPreviewUrl) {
+if (!backendOrigin || !apiBaseUrl || !frontendPreviewUrl || !bypassSecret) {
   throw new Error(
-    "Missing PREVIEW_BACKEND_ORIGIN, PREVIEW_API_BASE_URL or FRONTEND_PREVIEW_URL.",
+    "Missing PREVIEW_BACKEND_ORIGIN, PREVIEW_API_BASE_URL, FRONTEND_PREVIEW_URL or VERCEL_AUTOMATION_BYPASS_SECRET.",
   );
 }
 
@@ -12,27 +13,33 @@ const frontendOrigin = new URL(frontendPreviewUrl).origin;
 const healthUrl = new URL("/health", backendOrigin).toString();
 const usersMeUrl = new URL("users/me", `${apiBaseUrl.replace(/\/+$/g, "")}/`).toString();
 
-await verifyHealth(healthUrl);
-await verifyApiCors({ frontendOrigin, usersMeUrl });
+await verifyHealth(healthUrl, bypassSecret);
+await verifyApiCors({ bypassSecret, frontendOrigin, usersMeUrl });
 
 console.log(`Verified preview backend health: ${healthUrl}`);
 console.log(`Verified preview CORS origin: ${frontendOrigin}`);
 console.log(`Verified preview API route: ${usersMeUrl}`);
 
-async function verifyHealth(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+async function verifyHealth(url, protectionBypass) {
+  const response = await fetch(url, {
+    headers: {
+      "x-vercel-protection-bypass": protectionBypass,
+    },
+    signal: AbortSignal.timeout(5_000),
+  });
   if (!response.ok) {
     throw new Error(`Backend health failed: ${response.status} ${response.statusText}`);
   }
 }
 
-async function verifyApiCors({ frontendOrigin, usersMeUrl }) {
+async function verifyApiCors({ bypassSecret: protectionBypass, frontendOrigin, usersMeUrl }) {
   const response = await fetch(usersMeUrl, {
     method: "OPTIONS",
     headers: {
       "Access-Control-Request-Headers": "authorization",
       "Access-Control-Request-Method": "GET",
       Origin: frontendOrigin,
+      "x-vercel-protection-bypass": protectionBypass,
     },
     signal: AbortSignal.timeout(5_000),
   });
