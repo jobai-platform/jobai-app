@@ -29,15 +29,27 @@ export type RegisterPayload = {
 export type LinkedInOAuthCallbackInput = {
   code: string;
   redirectUri: string;
+  state?: string;
 };
 
 export type LinkedInOAuthCallbackResult = AuthSession & {
   isNewUser: boolean;
 };
 
+export type RequestPasswordResetInput = {
+  email: string;
+};
+
+export type ResetPasswordInput = {
+  token: string;
+  password: string;
+};
+
 export interface AuthRepository {
   login(credentials: LoginCredentials): Promise<AuthSession>;
   registerCandidate(input: RegisterCandidateInput): Promise<AuthSession>;
+  requestPasswordReset(input: RequestPasswordResetInput): Promise<void>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   logout(): Promise<void>;
   refresh(refreshToken: string): Promise<AuthSession>;
   linkedInOAuthCallback(input: LinkedInOAuthCallbackInput): Promise<LinkedInOAuthCallbackResult>;

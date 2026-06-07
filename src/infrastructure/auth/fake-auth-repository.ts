@@ -5,7 +5,10 @@ import type {
   LinkedInOAuthCallbackResult,
   LoginCredentials,
   RegisterCandidateInput,
+  RequestPasswordResetInput,
+  ResetPasswordInput,
 } from "@/domain/auth/auth-repository";
+import { InvalidTokenError } from "@/domain/auth/auth-errors";
 
 const demoSession: AuthSession = {
   accessToken: "fake-session-token",
@@ -39,6 +42,19 @@ export class FakeAuthRepository implements AuthRepository {
         name: `${input.first_name} ${input.last_name}`,
       },
     };
+  }
+
+  async requestPasswordReset(input: RequestPasswordResetInput): Promise<void> {
+    void input;
+    return Promise.resolve();
+  }
+
+  async resetPassword(input: ResetPasswordInput): Promise<void> {
+    if (input.token === "expired-token" || input.token === "invalid-token") {
+      throw new InvalidTokenError();
+    }
+
+    return Promise.resolve();
   }
 
   async logout(): Promise<void> {

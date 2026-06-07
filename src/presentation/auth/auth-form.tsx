@@ -166,6 +166,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         type={showPassword ? "text" : "password"}
         {...register("password")}
       />
+      {mode === "login" ? (
+        <div className="-mt-2 text-right text-sm">
+          <a
+            className="font-semibold text-foreground underline-offset-4 transition hover:text-primary hover:underline"
+            href="/forgot-password"
+          >
+            Mot de passe oublié ?
+          </a>
+        </div>
+      ) : null}
       {mode === "register" ? (
         <>
           <PasswordPolicyHint password={password} />

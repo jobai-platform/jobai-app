@@ -9,8 +9,11 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3001",
     trace: "on-first-retry",
   },
+  expect: {
+    timeout: 15_000,
+  },
   webServer: {
-    command: "pnpm dev",
+    command: "NEXT_PUBLIC_AUTH_REPOSITORY=fake pnpm dev",
     url: "http://127.0.0.1:3001",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

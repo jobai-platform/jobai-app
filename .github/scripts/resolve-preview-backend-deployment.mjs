@@ -1,8 +1,12 @@
 const DEFAULT_MAX_ATTEMPTS = 30;
 const DEFAULT_INTERVAL_MS = 10_000;
+const DEFAULT_FALLBACK_AFTER_ATTEMPTS = 3;
 
 export async function resolveReadyBackendDeploymentOrigin({
   branchName,
+  fallbackAfterAttempts = DEFAULT_FALLBACK_AFTER_ATTEMPTS,
+  fallbackBranchName,
+  fallbackTarget = "develop",
   fetchImpl = fetch,
   intervalMs = DEFAULT_INTERVAL_MS,
   maxAttempts = DEFAULT_MAX_ATTEMPTS,
@@ -21,7 +25,14 @@ export async function resolveReadyBackendDeploymentOrigin({
   let lastState = "not checked";
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const deployments = await listDeployments({ branchName, fetchImpl, projectId, teamId, token });
+    const deployments = await listDeployments({
+      branchName,
+      fetchImpl,
+      projectId,
+      target: "preview",
+      teamId,
+      token,
+    });
     const readyDeployment = deployments.find((deployment) => deployment.state === "READY");
     const failedDeployment = deployments.find((deployment) => deployment.state === "ERROR");
 
@@ -33,6 +44,29 @@ export async function resolveReadyBackendDeploymentOrigin({
       throw new Error(
         `Latest backend preview deployment for branch ${branchName} failed: ${failedDeployment.inspectorUrl ?? failedDeployment.id}`,
       );
+    }
+
+    if (
+      deployments.length === 0 &&
+      fallbackBranchName &&
+      attempt >= fallbackAfterAttempts
+    ) {
+      const fallbackDeployments = await listDeployments({
+        branchName: fallbackBranchName,
+        fetchImpl,
+        projectId,
+        target: fallbackTarget,
+        teamId,
+        token,
+      });
+      const readyFallback = fallbackDeployments.find((deployment) => deployment.state === "READY");
+
+      if (readyFallback) {
+        console.error(
+          `::warning::No backend preview deployment exists for branch ${branchName}. Using ${fallbackBranchName} backend deployment ${readyFallback.url}.`,
+        );
+        return `https://${readyFallback.url}`;
+      }
     }
 
     lastState = deployments.length > 0
@@ -53,12 +87,12 @@ export async function resolveReadyBackendDeploymentOrigin({
   );
 }
 
-async function listDeployments({ branchName, fetchImpl, projectId, teamId, token }) {
+async function listDeployments({ branchName, fetchImpl, projectId, target, teamId, token }) {
   const url = new URL("https://api.vercel.com/v6/deployments");
   url.searchParams.set("projectId", projectId);
   url.searchParams.set("teamId", teamId);
   url.searchParams.set("branch", branchName);
-  url.searchParams.set("target", "preview");
+  url.searchParams.set("target", target);
   url.searchParams.set("limit", "20");
 
   const response = await fetchImpl(url, {
@@ -87,6 +121,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   const backendOrigin = await resolveReadyBackendDeploymentOrigin({
     branchName: process.env.PREVIEW_BACKEND_BRANCH ?? process.env.GITHUB_REF_NAME,
+    fallbackAfterAttempts: Number(
+      process.env.PREVIEW_BACKEND_FALLBACK_AFTER_ATTEMPTS ?? DEFAULT_FALLBACK_AFTER_ATTEMPTS,
+    ),
+    fallbackBranchName: process.env.PREVIEW_BACKEND_FALLBACK_BRANCH,
+    fallbackTarget: process.env.PREVIEW_BACKEND_FALLBACK_TARGET ?? "develop",
     maxAttempts: Number(process.env.PREVIEW_BACKEND_DEPLOYMENT_MAX_ATTEMPTS ?? DEFAULT_MAX_ATTEMPTS),
     intervalMs: Number(process.env.PREVIEW_BACKEND_DEPLOYMENT_RETRY_INTERVAL_MS ?? DEFAULT_INTERVAL_MS),
     projectId: process.env.VERCEL_BACKEND_PROJECT_ID,

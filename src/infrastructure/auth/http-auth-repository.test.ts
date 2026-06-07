@@ -1,7 +1,12 @@
 import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 import { describe, expect, it, vi } from "vitest";
-import { AuthError, ConflictError, SessionExpiredError } from "@/domain/auth/auth-errors";
+import {
+  AuthError,
+  ConflictError,
+  InvalidTokenError,
+  SessionExpiredError,
+} from "@/domain/auth/auth-errors";
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
 import { HttpAuthRepository } from "./http-auth-repository";
@@ -50,6 +55,7 @@ const session = {
 const refreshedSession = {
   ...session,
   accessToken: "new-access-token",
+  refreshToken: "__cookie_refresh_token__",
 } satisfies AuthSession;
 
 function createHarness() {
@@ -78,15 +84,50 @@ function createHarness() {
 describe("HttpAuthRepository", () => {
   it("submits login as OAuth2 form-urlencoded credentials", async () => {
     const { mock, repository } = createHarness();
-    mock.onPost("/auth/login").reply(200, session);
+    mock.onPost("/auth/token").reply(200, { access_token: "access-token", token_type: "Bearer" });
+    mock.onGet("/users/me").reply(200, session.user);
 
     await expect(
       repository.login({ email: "candidate@jobai.ch", password: "secure-password" }),
-    ).resolves.toEqual(session);
+    ).resolves.toEqual({
+      ...session,
+      refreshToken: "__cookie_refresh_token__",
+    });
 
     const request = mock.history.post[0];
+    expect(request.url).toBe("/auth/token");
     expect(request.headers?.["Content-Type"]).toBe("application/x-www-form-urlencoded");
     expect(request.data.toString()).toBe("password=secure-password&username=candidate%40jobai.ch");
+    expect(mock.history.get[0].headers?.Authorization).toBe("Bearer access-token");
+  });
+
+  it("registers with the backend DTO and ignores the frontend-only username", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/register").reply(201, {
+      access_token: "access-token",
+      token_type: "Bearer",
+      user: session.user,
+    });
+
+    await expect(
+      repository.registerCandidate({
+        email: "candidate@jobai.ch",
+        username: "candidate",
+        first_name: "Candidate",
+        last_name: "Example",
+        password: "SecurePass123!",
+      }),
+    ).resolves.toEqual({
+      ...session,
+      refreshToken: "__cookie_refresh_token__",
+    });
+
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({
+      email: "candidate@jobai.ch",
+      first_name: "Candidate",
+      last_name: "Example",
+      password: "SecurePass123!",
+    });
   });
 
   it("maps register conflict and validation responses", async () => {
@@ -117,7 +158,7 @@ describe("HttpAuthRepository", () => {
 
   it("maps invalid password payloads to a generic auth error without leaking criteria", async () => {
     const { mock, repository } = createHarness();
-    mock.onPost("/auth/login").reply(422, {
+    mock.onPost("/auth/token").reply(422, {
       detail: [{ loc: ["body", "password"], msg: "password requires entropy" }],
     });
 
@@ -126,9 +167,52 @@ describe("HttpAuthRepository", () => {
     ).rejects.toThrow("Invalid auth payload");
   });
 
+  it("posts forgot-password requests without auth refresh", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/password/forgot").reply(204);
+
+    await expect(
+      repository.requestPasswordReset({ email: "candidate@sovrum.ch" }),
+    ).resolves.toBeUndefined();
+
+    expect(mock.history.post[0].url).toBe("/auth/password/forgot");
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({
+      email: "candidate@sovrum.ch",
+    });
+  });
+
+  it("posts reset-password requests and maps invalid payloads", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/password/reset").replyOnce(204);
+    mock.onPost("/auth/password/reset").replyOnce(422);
+
+    await expect(
+      repository.resetPassword({ password: "SecurePass123!", token: "reset-token" }),
+    ).resolves.toBeUndefined();
+    expect(mock.history.post[0].url).toBe("/auth/password/reset");
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({
+      password: "SecurePass123!",
+      token: "reset-token",
+    });
+
+    await expect(
+      repository.resetPassword({ password: "SecurePass123!", token: "bad-token" }),
+    ).rejects.toThrow(AuthError);
+  });
+
+  it("maps an expired or consumed reset token to InvalidTokenError", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/password/reset").reply(400);
+
+    await expect(
+      repository.resetPassword({ password: "SecurePass123!", token: "expired-token" }),
+    ).rejects.toThrow(InvalidTokenError);
+  });
+
   it("uses credentials for refresh and accepts a 204 logout", async () => {
     const { mock, repository } = createHarness();
-    mock.onPost("/auth/refresh").reply(200, refreshedSession);
+    mock.onPost("/auth/refresh").reply(200, { access_token: "new-access-token", token_type: "Bearer" });
+    mock.onGet("/users/me").reply(200, session.user);
     mock.onPost("/auth/logout").reply(204);
 
     await expect(repository.refresh("refresh-token")).resolves.toEqual(refreshedSession);
@@ -143,7 +227,7 @@ describe("HttpAuthRepository", () => {
     const { mock, repository, store } = createHarness();
     store.saveSession(session);
 
-    mock.onPost("/auth/refresh").reply(200, refreshedSession);
+    mock.onPost("/auth/refresh").reply(200, { access_token: "new-access-token", token_type: "Bearer" });
     mock
       .onGet("/users/me")
       .replyOnce(401)
@@ -180,7 +264,7 @@ describe("HttpAuthRepository", () => {
 
     mock.onPost("/auth/refresh").reply(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return [200, refreshedSession];
+      return [200, { access_token: "new-access-token", token_type: "Bearer" }];
     });
     mock
       .onGet("/users/me")

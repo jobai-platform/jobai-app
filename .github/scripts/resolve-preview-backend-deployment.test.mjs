@@ -40,4 +40,55 @@ describe("resolve preview backend deployment", () => {
       }),
     ).rejects.toThrow("No READY backend preview deployment found");
   });
+
+  it("falls back to the develop backend when the feature branch has no deployment", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      const branch = url.searchParams.get("branch");
+      const target = url.searchParams.get("target");
+
+      if (branch === "feature/missing-backend") {
+        expect(target).toBe("preview");
+        return new Response(JSON.stringify({ deployments: [] }));
+      }
+
+      expect(branch).toBe("develop");
+      expect(target).toBe("develop");
+      return new Response(JSON.stringify({
+        deployments: [{ state: "READY", url: "jobai-api-develop.vercel.app" }],
+      }));
+    });
+
+    await expect(
+      resolveReadyBackendDeploymentOrigin({
+        branchName: "feature/missing-backend",
+        fallbackAfterAttempts: 1,
+        fallbackBranchName: "develop",
+        fetchImpl,
+        maxAttempts: 1,
+        projectId: "prj_backend",
+        teamId: "team_frontend",
+        token: "token",
+      }),
+    ).resolves.toBe("https://jobai-api-develop.vercel.app");
+  });
+
+  it("does not fall back when the feature backend deployment failed", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      deployments: [{ id: "failed-feature", state: "ERROR" }],
+    })));
+
+    await expect(
+      resolveReadyBackendDeploymentOrigin({
+        branchName: "feature/broken-backend",
+        fallbackAfterAttempts: 1,
+        fallbackBranchName: "develop",
+        fetchImpl,
+        maxAttempts: 1,
+        projectId: "prj_backend",
+        teamId: "team_frontend",
+        token: "token",
+      }),
+    ).rejects.toThrow("Latest backend preview deployment for branch feature/broken-backend failed");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 });

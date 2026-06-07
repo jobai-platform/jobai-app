@@ -3,6 +3,8 @@ import type {
   AuthRepository,
   LoginCredentials,
   RegisterCandidateInput,
+  RequestPasswordResetInput,
+  ResetPasswordInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
@@ -20,6 +22,22 @@ const registerCandidateSchema = z.object({
   first_name: z.string().min(1),
   last_name: z.string().min(1),
   password: z.string().min(1),
+});
+
+const passwordSchema = z
+  .string()
+  .min(12)
+  .regex(/[A-Z]/)
+  .regex(/\d/)
+  .regex(/[^A-Za-z0-9]/);
+
+const requestPasswordResetSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password: passwordSchema,
 });
 
 const linkedInOAuthSchema = z.object({
@@ -63,6 +81,18 @@ export function createAuthUseCases(
         user: session.user,
         tokens: toTokens(session),
       };
+    },
+    requestPasswordReset: async (input: RequestPasswordResetInput) => {
+      const parsed = requestPasswordResetSchema.parse(input);
+      try {
+        await authRepository.requestPasswordReset(parsed);
+      } catch {
+        return;
+      }
+    },
+    resetPassword: async (input: ResetPasswordInput) => {
+      const parsed = resetPasswordSchema.parse(input);
+      await authRepository.resetPassword(parsed);
     },
     logout: async () => {
       try {
@@ -117,6 +147,7 @@ export function createAuthUseCases(
       const result = await authRepository.linkedInOAuthCallback({
         code: parsed.code,
         redirectUri: parsed.redirectUri,
+        state: parsed.state,
       });
       const session = {
         accessToken: result.accessToken,
