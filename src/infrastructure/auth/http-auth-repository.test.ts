@@ -181,7 +181,7 @@ describe("HttpAuthRepository", () => {
     });
   });
 
-  it("posts reset-password requests and maps invalid payloads", async () => {
+  it("posts reset-password as new_password and maps invalid payloads", async () => {
     const { mock, repository } = createHarness();
     mock.onPost("/auth/password/reset").replyOnce(204);
     mock.onPost("/auth/password/reset").replyOnce(422);
@@ -191,7 +191,7 @@ describe("HttpAuthRepository", () => {
     ).resolves.toBeUndefined();
     expect(mock.history.post[0].url).toBe("/auth/password/reset");
     expect(JSON.parse(mock.history.post[0].data)).toEqual({
-      password: "SecurePass123!",
+      new_password: "SecurePass123!",
       token: "reset-token",
     });
 
