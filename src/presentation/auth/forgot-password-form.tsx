@@ -48,6 +48,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form
+      method="POST"
       className="space-y-5"
       onSubmit={handleSubmit(async (values) => {
         await createApplicationServices().auth.requestPasswordReset(values).catch(() => undefined);

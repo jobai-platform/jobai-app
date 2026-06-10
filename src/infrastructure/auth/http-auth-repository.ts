@@ -291,11 +291,13 @@ function isAuthRefreshUrl(url?: string) {
 }
 
 function toRegisterRequest(input: RegisterCandidateInput) {
+  console.log("imput", input);
   return {
     email: input.email,
     first_name: input.first_name,
     last_name: input.last_name,
     password: input.password,
+    username: input.username,
   };
 }
 

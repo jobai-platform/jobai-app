@@ -79,7 +79,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr-CH" className="h-full antialiased" suppressHydrationWarning>
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}

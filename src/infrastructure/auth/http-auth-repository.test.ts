@@ -101,7 +101,7 @@ describe("HttpAuthRepository", () => {
     expect(mock.history.get[0].headers?.Authorization).toBe("Bearer access-token");
   });
 
-  it("registers with the backend DTO and ignores the frontend-only username", async () => {
+  it("registers with the backend DTO and sends the username", async () => {
     const { mock, repository } = createHarness();
     mock.onPost("/auth/register").reply(201, {
       access_token: "access-token",
@@ -127,6 +127,7 @@ describe("HttpAuthRepository", () => {
       first_name: "Candidate",
       last_name: "Example",
       password: "SecurePass123!",
+      username: "candidate",
     });
   });
 
