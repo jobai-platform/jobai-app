@@ -102,9 +102,15 @@ export function createAuthUseCases(
       if (!session) return null;
 
       try {
+        if (session.accessToken) {
+          const user = await authRepository.me();
+          sessionStore.saveSession({ ...session, user });
+          return user;
+        }
+
         const refreshedSession = await authRepository.refresh(session.refreshToken);
         sessionStore.saveSession(refreshedSession);
-        return await authRepository.me();
+        return refreshedSession.user;
       } catch {
         sessionStore.clearSession();
         return null;

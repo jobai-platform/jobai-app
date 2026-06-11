@@ -309,19 +309,35 @@ describe("createAuthUseCases", () => {
       expect(repository.me).not.toHaveBeenCalled();
     });
 
-    it("hydrates the user via refresh and /users/me", async () => {
+    it("validates a fresh session with its access token without refreshing", async () => {
       store.saveSession(mockSession);
-      repository.refresh.mockResolvedValue(refreshedSession);
       repository.me.mockResolvedValue(refreshedSession.user);
 
       const result = await services.bootSession();
 
       expect(result).toEqual(refreshedSession.user);
+      expect(repository.me).toHaveBeenCalledOnce();
+      expect(repository.refresh).not.toHaveBeenCalled();
+      expect(store.getSession()).toEqual({
+        ...mockSession,
+        user: refreshedSession.user,
+      });
+    });
+
+    it("refreshes a restored session when its access token is no longer in memory", async () => {
+      store.saveSession({ ...mockSession, accessToken: "" });
+      repository.refresh.mockResolvedValue(refreshedSession);
+
+      const result = await services.bootSession();
+
+      expect(result).toEqual(refreshedSession.user);
+      expect(repository.refresh).toHaveBeenCalledWith("refresh-token");
+      expect(repository.me).not.toHaveBeenCalled();
       expect(store.getSession()).toEqual(refreshedSession);
     });
 
     it("clears state and returns null when refresh fails", async () => {
-      store.saveSession(mockSession);
+      store.saveSession({ ...mockSession, accessToken: "" });
       repository.refresh.mockRejectedValue(new SessionExpiredError());
 
       const result = await services.bootSession();
