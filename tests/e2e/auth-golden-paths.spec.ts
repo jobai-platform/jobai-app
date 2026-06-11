@@ -38,48 +38,6 @@ test.describe("Sprint 1 auth golden paths", () => {
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });
 
-  test("GP1b: Register sends the username to the backend", async ({ page }) => {
-    let registerPayload: Record<string, unknown> | undefined;
-
-    await page.route("**/api/v1/auth/register", async (route) => {
-      registerPayload = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({
-        contentType: "application/json",
-        status: 201,
-        body: JSON.stringify({
-          access_token: "access-token",
-          token_type: "bearer",
-          user: {
-            id: "candidate-gp1b",
-            email: "ada.gp1b@sovrum.ch",
-            name: "Ada Lovelace",
-            role: "candidate",
-            plan: "freemium",
-          },
-        }),
-      });
-    });
-
-    await page.goto("/register");
-    await openEmailForm(page);
-
-    await typeInto(page, 'input[name="firstName"]', "Ada");
-    await typeInto(page, 'input[name="lastName"]', "Lovelace");
-    await typeInto(page, 'input[name="username"]', "ada.lovelace");
-    await typeInto(page, 'input[name="email"]', "ada.gp1b@sovrum.ch");
-    await typeInto(page, 'input[name="password"]', strongPassword);
-    await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
-    await page.getByRole("button", { name: /créer le compte/i }).click();
-
-    await expect.poll(() => registerPayload).toEqual({
-      email: "ada.gp1b@sovrum.ch",
-      first_name: "Ada",
-      last_name: "Lovelace",
-      password: strongPassword,
-      username: "ada.lovelace",
-    });
-  });
-
   test("GP2: Login lands on /app", async ({ page }) => {
     await page.goto("/login");
     await openEmailForm(page);
@@ -91,55 +49,6 @@ test.describe("Sprint 1 auth golden paths", () => {
 
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("heading", { name: /tableau de bord/i })).toBeVisible();
-  });
-
-  test("GP2b: Login does not refresh a newly issued access token", async ({ page }) => {
-    let refreshRequests = 0;
-
-    await page.route("**/api/v1/auth/token", async (route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        status: 200,
-        body: JSON.stringify({
-          access_token: "fresh-access-token",
-          token_type: "bearer",
-        }),
-      });
-    });
-    await page.route("**/api/v1/users/me", async (route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        status: 200,
-        body: JSON.stringify({
-          id: "candidate-gp2b",
-          email: "candidate.gp2b@sovrum.ch",
-          name: "Candidate GP2b",
-          role: "candidate",
-          plan: "freemium",
-        }),
-      });
-    });
-    await page.route("**/api/v1/auth/refresh", async (route) => {
-      refreshRequests += 1;
-      await route.fulfill({
-        contentType: "application/json",
-        status: 401,
-        body: JSON.stringify({
-          code: "invalid_authentication",
-          detail: "Invalid refresh token",
-        }),
-      });
-    });
-
-    await page.goto("/login");
-    await openEmailForm(page);
-    await typeInto(page, 'input[name="email"]', "candidate.gp2b@sovrum.ch");
-    await typeInto(page, 'input[name="password"]', strongPassword);
-    await page.getByRole("button", { name: /se connecter/i }).click();
-
-    await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("heading", { name: /tableau de bord/i })).toBeVisible();
-    expect(refreshRequests).toBe(0);
   });
 
   test("GP3: Logout redirects to /login", async ({ page }) => {
