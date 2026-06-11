@@ -73,12 +73,12 @@ test("profile theme controls update the active theme", async ({ page }) => {
 
   await page.goto("/app/profile");
 
-  await page.getByText("Sombre").click();
+  await page.getByRole("radio", { name: /sombre/i }).check({ force: true });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-  await page.getByText("Clair").click();
+  await page.getByRole("radio", { name: /clair/i }).check({ force: true });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-  await page.getByText("Système").click();
+  await page.getByRole("radio", { name: /système/i }).check({ force: true });
   await expect(page.getByRole("radio", { name: /système/i })).toBeChecked();
 });

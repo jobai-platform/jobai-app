@@ -102,17 +102,17 @@ describe("AuthCard register UX", () => {
     expect(registerCandidate).not.toHaveBeenCalled();
   });
 
-  it("allows an empty username while backend contract is pending", async () => {
+  it("submits the normalized username", async () => {
     registerCandidate.mockRejectedValue(new Error("stop before navigation"));
     render(<AuthCard mode="register" variant="plain" />);
 
-    const user = await fillRegisterForm();
+    const user = await fillRegisterForm({ username: "  ada.lovelace  " });
     await user.click(screen.getByRole("button", { name: /créer le compte/i }));
 
     await waitFor(() => {
       expect(registerCandidate).toHaveBeenCalledWith({
         email: "candidate@sovrum.ch",
-        username: "",
+        username: "ada.lovelace",
         first_name: "Ada",
         last_name: "Lovelace",
         password: "SecurePass1!",

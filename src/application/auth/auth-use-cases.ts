@@ -3,13 +3,15 @@ import type {
   AuthRepository,
   LoginCredentials,
   RegisterCandidateInput,
-  RequestPasswordResetInput,
-  ResetPasswordInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
 import type { AuthSession, AuthTokens } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
+import {
+  RequestPasswordResetUseCase,
+  ResetPasswordUseCase,
+} from "./password-reset-use-cases";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -22,22 +24,6 @@ const registerCandidateSchema = z.object({
   first_name: z.string().min(1),
   last_name: z.string().min(1),
   password: z.string().min(1),
-});
-
-const passwordSchema = z
-  .string()
-  .min(12)
-  .regex(/[A-Z]/)
-  .regex(/\d/)
-  .regex(/[^A-Za-z0-9]/);
-
-const requestPasswordResetSchema = z.object({
-  email: z.string().email(),
-});
-
-const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  password: passwordSchema,
 });
 
 const linkedInOAuthSchema = z.object({
@@ -66,6 +52,9 @@ export function createAuthUseCases(
   sessionStore: SessionStore,
   authSyncPublisher: AuthSyncPublisher = noopAuthSyncPublisher,
 ) {
+  const requestPasswordResetUseCase = new RequestPasswordResetUseCase(authRepository);
+  const resetPasswordUseCase = new ResetPasswordUseCase(authRepository);
+
   return {
     login: async (credentials: LoginCredentials) => {
       loginSchema.parse(credentials);
@@ -82,18 +71,8 @@ export function createAuthUseCases(
         tokens: toTokens(session),
       };
     },
-    requestPasswordReset: async (input: RequestPasswordResetInput) => {
-      const parsed = requestPasswordResetSchema.parse(input);
-      try {
-        await authRepository.requestPasswordReset(parsed);
-      } catch {
-        return;
-      }
-    },
-    resetPassword: async (input: ResetPasswordInput) => {
-      const parsed = resetPasswordSchema.parse(input);
-      await authRepository.resetPassword(parsed);
-    },
+    requestPasswordReset: requestPasswordResetUseCase.execute.bind(requestPasswordResetUseCase),
+    resetPassword: resetPasswordUseCase.execute.bind(resetPasswordUseCase),
     logout: async () => {
       try {
         await authRepository.logout();
@@ -123,9 +102,15 @@ export function createAuthUseCases(
       if (!session) return null;
 
       try {
+        if (session.accessToken) {
+          const user = await authRepository.me();
+          sessionStore.saveSession({ ...session, user });
+          return user;
+        }
+
         const refreshedSession = await authRepository.refresh(session.refreshToken);
         sessionStore.saveSession(refreshedSession);
-        return await authRepository.me();
+        return refreshedSession.user;
       } catch {
         sessionStore.clearSession();
         return null;

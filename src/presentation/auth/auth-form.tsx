@@ -74,6 +74,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form
+      method="POST"
       className="space-y-5"
       onSubmit={handleSubmit(async (values) => {
         const services = createApplicationServices();

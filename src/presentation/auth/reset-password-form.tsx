@@ -58,6 +58,7 @@ export function ResetPasswordForm() {
 
   return (
     <form
+      method="POST"
       className="space-y-5"
       onSubmit={handleSubmit(async (values) => {
         try {

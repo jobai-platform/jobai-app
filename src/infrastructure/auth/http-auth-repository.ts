@@ -114,7 +114,7 @@ export class HttpAuthRepository implements AuthRepository {
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
     try {
-      await this.client.post("/auth/password/reset", input, {
+      await this.client.post("/auth/password/reset", toResetPasswordRequest(input), {
         skipAuthRefresh: true,
       } as AxiosRequestConfig);
     } catch (error) {
@@ -296,6 +296,14 @@ function toRegisterRequest(input: RegisterCandidateInput) {
     first_name: input.first_name,
     last_name: input.last_name,
     password: input.password,
+    username: input.username,
+  };
+}
+
+function toResetPasswordRequest(input: ResetPasswordInput) {
+  return {
+    token: input.token,
+    new_password: input.password,
   };
 }
 
