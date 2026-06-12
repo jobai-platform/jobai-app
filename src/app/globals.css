@@ -236,26 +236,6 @@ a {
   color: rgb(var(--marketing-muted));
 }
 
-.marketing-job-card {
-  background: rgb(var(--marketing-card));
-  border-color: rgb(var(--marketing-card-border) / 0.62);
-  color: rgb(var(--marketing-foreground));
-}
-
-.marketing-job-meta,
-.marketing-job-detail,
-.marketing-job-note {
-  color: rgb(var(--marketing-muted));
-}
-
-.marketing-job-divider {
-  border-color: rgb(var(--marketing-card-border) / 0.52);
-}
-
-.marketing-job-bullet {
-  background: rgb(var(--marketing-muted) / 0.42);
-}
-
 .marketing-faq {
   background: rgb(var(--marketing-background));
   color: rgb(var(--marketing-foreground));

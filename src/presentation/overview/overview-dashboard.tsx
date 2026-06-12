@@ -178,31 +178,24 @@ export function OverviewDashboard({
           <nav className="relative -mt-2">
             <div
               aria-label="Synchronisation des jobs"
-              className="scrollbar-hide flex flex-nowrap items-center gap-[6px] overflow-x-auto pb-0.5"
+              className="scrollbar-hide flex flex-nowrap items-end gap-0 overflow-x-auto border-b border-[#f4f0e1] pb-0"
               role="tablist"
             >
               {(["opportunities", "applied", "awaiting"] as const).map((tab) => (
                 <button
                   aria-selected={activeTab === tab}
                   className={[
-                    "relative shrink-0 rounded-none bg-transparent px-3 py-2 text-sm font-normal transition-colors border-b border-[rgb(244,240,225)]",
-                    activeTab === tab ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    "relative shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-2 text-[13px] font-normal transition-colors",
+                    activeTab === tab
+                      ? "border-b-[#2454ff] text-[#1a1a1a]"
+                      : "text-[#6c6a61] hover:text-[#1a1a1a]",
                   ].join(" ")}
                   key={tab}
                   role="tab"
                   type="button"
                   onClick={() => setActiveTab(tab)}
-                  style={{
-                    backgroundColor: "rgba(0, 0, 0, 0)",
-                    borderBottomColor: "rgb(244, 240, 225)",
-                    borderBottomLeftRadius: "0px",
-                    borderBottomRightRadius: "0px",
-                    borderBottomStyle: "solid",
-                    borderBottomWidth: "1px",
-                  }}
                 >
                   <span className="whitespace-nowrap">{tabLabels[tab]}</span>
-                  {activeTab === tab ? <span className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-[#2454ff]" /> : null}
                 </button>
               ))}
             </div>
@@ -225,112 +218,59 @@ export function OverviewDashboard({
   );
 }
 
+const overviewCardBaseClassName =
+  "group flex h-full min-h-[155px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
+
+const overviewEmptyCardBaseClassName =
+  "flex h-full min-h-[155px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-center text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset]";
+
+const overviewCardTagClassName =
+  "inline-flex items-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] px-2.5 py-1 text-[12px] font-medium text-[#6c6a61]";
+
 function JobCardView({ job }: { job: JobCard }) {
   return (
-    <article
-      className="border-border bg-card group hover:border-foreground/15 flex h-full animate-[fadeUp_0.4s_ease_both] cursor-pointer flex-col rounded-xl border px-4 py-4 transition-all select-none"
-      role="button"
-      tabIndex={0}
-      style={{
-        animationDelay: "0s",
-        animationDirection: "normal",
-        animationDuration: "0.4s",
-        animationFillMode: "both",
-        animationIterationCount: 1,
-        animationName: "fadeUp",
-        animationPlayState: "running",
-        animationRangeEnd: "normal",
-        animationRangeStart: "normal",
-        animationTimeline: "auto",
-        animationTimingFunction: "ease",
-        backgroundColor: "rgb(255, 255, 243)",
-        borderBottomColor: "rgb(244, 240, 225)",
-        borderBottomLeftRadius: "8px",
-        borderBottomRightRadius: "8px",
-        borderBottomStyle: "solid",
-        borderBottomWidth: "1px",
-        borderLeftColor: "rgb(244, 240, 225)",
-        borderLeftStyle: "solid",
-        borderLeftWidth: "1px",
-        borderRightColor: "rgb(244, 240, 225)",
-        borderRightStyle: "solid",
-        borderRightWidth: "1px",
-        borderTopColor: "rgb(244, 240, 225)",
-        borderTopLeftRadius: "8px",
-        borderTopRightRadius: "8px",
-        borderTopStyle: "solid",
-        borderTopWidth: "1px",
-        boxSizing: "border-box",
-        color: "rgb(26, 26, 26)",
-        colorScheme: "light",
-        cursor: "pointer",
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: 'GeistSans, "GeistSans Fallback"',
-        fontFeatureSettings: "normal",
-        fontVariationSettings: "normal",
-        height: "155.094px",
-        lineHeight: "24px",
-        outlineColor: "oklab(0.217785 0.00000996143 0.00000435114 / 0.5)",
-        paddingBottom: "16px",
-        paddingInlineEnd: "16px",
-        paddingInlineStart: "16px",
-        paddingTop: "16px",
-        scrollbarColor: "rgb(26, 26, 26) rgba(0, 0, 0, 0)",
-        tabSize: 4,
-        textSizeAdjust: "100%",
-        transitionDuration: "0.15s",
-        transitionProperty: "all",
-        transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
-        unicodeBidi: "isolate",
-        userSelect: "none",
-        WebkitFontSmoothing: "antialiased",
-        WebkitTapHighlightColor: "rgba(0, 0, 0, 0)",
-      }}
-    >
-      <div className="mb-3 flex items-center justify-between">
+    <article className={`${overviewCardBaseClassName} animate-[fadeUp_0.4s_ease_both]`}>
+      <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="bg-muted flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full">
-            <span className="text-[10px] font-semibold text-[rgb(var(--marketing-muted))]">{job.companyInitials}</span>
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d7d2ba] bg-[#ece7cf]">
+            <span className="text-[10px] font-semibold text-[#6c6a61]">{job.companyInitials}</span>
           </div>
-          <span className="text-[rgb(var(--marketing-muted))]/70 text-[12px] font-medium">{job.company}</span>
+          <span className="text-[12px] font-medium text-[#6c6a61]">{job.company}</span>
         </div>
         <StatusChip
           label={job.statusLabel}
           status={job.statusTone === "success" ? "secured" : "draft"}
+          className="rounded-full border-[#d7d2ba] bg-[#fffdf1] px-2.5 py-1 text-[10px] font-medium text-[#6c6a61]"
         />
       </div>
 
-      <div className="mb-1.5 text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] text-[rgb(var(--marketing-foreground))]">
+      <div className="mb-1 text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] text-[#1a1a1a]">
         {job.title}
       </div>
-      <p className="mb-3.5 flex flex-1 items-center gap-2 text-[13px] font-light text-[rgb(var(--marketing-muted))]">
+      <p className="mb-3.5 flex flex-1 items-center gap-2 text-[12px] font-medium text-[#6c6a61]">
         <span>{job.publishedAt}</span>
         <span aria-hidden="true">·</span>
         <span>{job.location}</span>
       </p>
 
-      <p className="mb-3 text-[14px] leading-6 text-[rgb(var(--marketing-muted))]">{job.summary}</p>
+      <p className="mb-3 text-[14px] leading-6 text-[#6c6a61]">{job.summary}</p>
 
       <div className="mt-auto flex flex-wrap gap-2">
         {job.tags.map((tag) => (
-          <span
-            className="inline-flex items-center rounded-full border border-[rgb(var(--marketing-card-border)/0.62)] bg-[rgb(var(--marketing-background)/0.28)] px-2.5 py-1 text-[12px] font-medium text-[rgb(var(--marketing-muted))]"
-            key={tag}
-          >
+          <span className={overviewCardTagClassName} key={tag}>
             {tag}
           </span>
         ))}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2.5">
+      <div className="mt-4 flex items-end justify-between gap-2.5">
         <span className="shrink-0 whitespace-nowrap">
-          <span className="text-[rgb(var(--marketing-muted))]/50 text-[12px] font-light">Earned </span>
-          <strong className="text-[rgb(var(--marketing-foreground))] text-[15px] font-bold tracking-[-0.02em]">{job.earned}</strong>
+          <span className="text-[12px] font-medium text-[#a19d92]">Earned </span>
+          <strong className="text-[15px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{job.earned}</strong>
         </span>
-        <span className="text-[rgb(var(--marketing-muted))]/0 group-hover:text-[rgb(var(--marketing-muted))] flex items-center gap-1 text-[12.5px] font-normal transition-all duration-200">
+        <span className="flex items-center gap-1 text-[12px] font-medium text-[#6c6a61] transition-opacity duration-200 group-hover:opacity-80">
           View
-          <ExternalLink className="-rotate-45 transition-transform duration-200 h-[13px] w-[13px]" />
+          <ExternalLink className="-rotate-45 h-[13px] w-[13px] transition-transform duration-200 group-hover:-translate-y-0.5" />
         </span>
       </div>
     </article>
@@ -339,12 +279,12 @@ function JobCardView({ job }: { job: JobCard }) {
 
 function EmptyJobsState({ tabLabel }: { tabLabel: string }) {
   return (
-    <div className="border-border bg-card group hover:border-foreground/15 flex h-full animate-[fadeUp_0.4s_ease_both] cursor-pointer flex-col rounded-xl border px-4 py-4 text-center transition-all select-none">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[rgb(var(--marketing-card-border)/0.62)] bg-[rgb(var(--marketing-background)/0.28)] text-[rgb(var(--marketing-muted))]">
+    <div className={`${overviewEmptyCardBaseClassName} animate-[fadeUp_0.4s_ease_both] items-center justify-center`}>
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] text-[#6c6a61]">
         <CircleDashed className="h-5 w-5" />
       </div>
-      <p className="mt-4 text-[15px] font-semibold text-[rgb(var(--marketing-foreground))]">Aucune opportunité dans {tabLabel}</p>
-      <p className="mt-2 text-[14px] leading-6 text-[rgb(var(--marketing-muted))]">
+      <p className="mt-4 text-[15px] font-semibold text-[#1a1a1a]">Aucune opportunité dans {tabLabel}</p>
+      <p className="mt-2 max-w-[24rem] text-[14px] leading-6 text-[#6c6a61]">
         Synchronise des jobs depuis LinkedIn ou un autre connecteur pour remplir cette section.
       </p>
     </div>

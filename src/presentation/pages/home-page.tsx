@@ -139,6 +139,11 @@ const jobRequestCards = [
   },
 ];
 
+const demoCardBaseClassName =
+  "group flex h-full min-h-[204px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] p-5 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
+
+const demoCardMetaClassName = "text-[12px] font-medium text-[#6c6a61]";
+
 const workflow = [
   {
     title: "Clarifier le profil",
@@ -414,44 +419,48 @@ export function HomePage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {jobRequestCards.map((job) => (
               <article
-                className="marketing-job-card group rounded-lg border p-5 transition hover:-translate-y-0.5 hover:border-primary/45"
+                className={demoCardBaseClassName}
                 key={`${job.company}-${job.title}`}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="marketing-job-meta flex items-center gap-2">
-                    <BriefcaseBusiness aria-hidden="true" className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-semibold">{job.company}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#d7d2ba] bg-[#ece7cf]">
+                      <BriefcaseBusiness aria-hidden="true" className="h-3.5 w-3.5 text-[#6c6a61]" />
+                    </div>
+                    <span className={demoCardMetaClassName}>{job.company}</span>
                   </div>
                   <Link
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary opacity-0 transition hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 group-hover:opacity-100"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2454ff] opacity-0 transition-opacity duration-200 hover:text-[#1a1a1a] focus:opacity-100 focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2454ff] focus-visible:outline-offset-2 group-hover:opacity-100"
                     href="/register"
                   >
                     Analyser ce poste
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-                <h2 className="mt-5 text-xl font-bold tracking-normal">{job.title}</h2>
-                <div className="marketing-job-meta mt-3 flex flex-wrap gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
+                <h2 className="mt-5 text-[18px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1a1a1a]">
+                  {job.title}
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6c6a61]">
+                    <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-[#2454ff]" />
                     {job.location}
                   </span>
-                  <span>{job.contract}</span>
+                  <span className="text-[12px] font-medium text-[#6c6a61]">{job.contract}</span>
                 </div>
-                <ul className="marketing-job-detail mt-4 space-y-2 text-sm leading-6">
+                <ul className="mt-4 space-y-2 text-sm leading-6 text-[#6c6a61]">
                   {job.details.map((detail) => (
                     <li className="flex gap-2" key={detail}>
-                      <span className="marketing-job-bullet mt-2 h-1 w-1 shrink-0 rounded-full" />
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#6c6a61]/45" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="marketing-job-divider mt-6 flex items-end justify-between gap-4 border-t pt-4">
+                <div className="mt-auto flex items-end justify-between gap-4 border-t border-[#e4dfc9] pt-4">
                   <div>
-                    <p className="marketing-job-note text-xs">Rémunération</p>
-                    <p className="mt-1 font-mono text-lg font-bold">{job.salary}</p>
+                    <p className="text-xs font-medium text-[#a19d92]">Rémunération</p>
+                    <p className="mt-1 font-mono text-[18px] font-bold tracking-[-0.02em] text-[#1a1a1a]">{job.salary}</p>
                   </div>
-                  <p className="marketing-job-note pb-1 text-right text-xs font-semibold">
+                  <p className="pb-1 text-right text-xs font-semibold text-[#6c6a61]">
                     {job.remaining}
                   </p>
                 </div>
