@@ -17,10 +17,11 @@ export type ApplicationServices = ReturnType<typeof createApplicationServices>;
 
 export function createApplicationServices() {
   const sessionStore = new BrowserSessionStore();
-  const authRepository = env.apiBaseUrl && env.authRepository !== "fake"
+  const useHttpRepositories = env.apiBaseUrl && env.authRepository === "http";
+  const authRepository = useHttpRepositories
     ? new HttpAuthRepository({ sessionStore })
     : new FakeAuthRepository();
-  const profileRepository = env.apiBaseUrl && env.authRepository !== "fake"
+  const profileRepository = useHttpRepositories
     ? new HttpProfileRepository({
         sessionStore,
         refreshSession: async () => {
@@ -35,7 +36,7 @@ export function createApplicationServices() {
         },
       })
     : new FakeProfileRepository();
-  const analysisRepository = env.apiBaseUrl && env.authRepository !== "fake"
+  const analysisRepository = useHttpRepositories
     ? new HttpAnalysisRepository({
         sessionStore,
         refreshSession: async () => {
