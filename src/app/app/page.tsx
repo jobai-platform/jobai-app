@@ -6,6 +6,8 @@ import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitl
 export default async function AppHomePage() {
   const services = createApplicationServices();
   const session = await services.auth.getCurrentSession();
+  const previewUrl = getVercelPreviewUrl();
+  const isPreviewDeployment = Boolean(process.env.VERCEL_ENV === "preview" && previewUrl);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -60,7 +62,48 @@ export default async function AppHomePage() {
             <StatusChip label="Fake API only" status="attention" />
           </CardContent>
         </Card>
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Preview Vercel</CardTitle>
+            <CardDescription>
+              Accès direct à la dernière prévisualisation déployée pour cette branche.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-2">
+              <p className="text-sm leading-6 text-muted-foreground">
+                {isPreviewDeployment
+                  ? "Cette instance est servie par Vercel. Ouvre le preview courant pour vérifier le rendu en contexte réel."
+                  : "Aucun preview Vercel n’est exposé en local. Cette carte affichera le lien automatiquement sur les déploiements preview."}
+              </p>
+              {previewUrl ? (
+                <p className="font-mono text-xs text-muted-foreground">{previewUrl}</p>
+              ) : null}
+            </div>
+            {previewUrl ? (
+              <Button asChild variant="secondary">
+                <a href={previewUrl} rel="noreferrer" target="_blank">
+                  Ouvrir le preview
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </a>
+              </Button>
+            ) : (
+              <StatusChip label="Local only" status="draft" />
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
+}
+
+function getVercelPreviewUrl() {
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (!vercelUrl) {
+    return null;
+  }
+
+  return vercelUrl.startsWith("http://") || vercelUrl.startsWith("https://")
+    ? vercelUrl
+    : `https://${vercelUrl}`;
 }

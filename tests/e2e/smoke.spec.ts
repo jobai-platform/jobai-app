@@ -66,6 +66,8 @@ test("authenticated users can use the protected app shell", async ({ page }) => 
     "href",
     "/app/search-agent",
   );
+  await expect(page.getByRole("heading", { name: /preview vercel/i })).toBeVisible();
+  await expect(page.getByText(/aucun preview vercel n’est exposé en local/i)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("e2e-access-token");
 });
 
