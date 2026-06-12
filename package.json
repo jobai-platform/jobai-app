@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
+    "test:e2e:backend": "PLAYWRIGHT_BACKEND=1 playwright test tests/e2e/profile-backend.spec.ts --project=chromium",
     "storybook": "HOME=$PWD STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006",
     "build-storybook": "HOME=$PWD STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
     "check": "pnpm lint && pnpm typecheck && pnpm test"

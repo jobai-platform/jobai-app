@@ -71,6 +71,8 @@ committed files or Linear comments.
 8. Confirm the old password fails and the new password succeeds.
 9. Reuse the reset token and confirm it is rejected.
 10. Verify LinkedIn authorization and callback state handling.
+11. With `PLAYWRIGHT_BACKEND=1`, run the profile backend smoke test and
+    confirm profile edits persist after reload.
 
 ## Troubleshooting
 
@@ -106,6 +108,17 @@ The observed Docker configuration supplied a `postgresql://` URL to
 `create_async_engine()`. Restore an async-compatible SQLAlchemy URL and driver
 for the API and MCP services before attributing the failure to the frontend
 adapter.
+
+### Profile Backend Smoke Skips
+
+The dedicated profile browser smoke test runs only when `PLAYWRIGHT_BACKEND=1`
+and the backend is reachable on `http://127.0.0.1:5001`.
+
+Use:
+
+```bash
+PLAYWRIGHT_BACKEND=1 pnpm test:e2e:backend
+```
 
 ## Evidence To Attach
 

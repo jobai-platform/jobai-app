@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const useBackend = process.env.PLAYWRIGHT_BACKEND === "1";
+const useExternalWebServer = process.env.PLAYWRIGHT_EXTERNAL_SERVER === "1";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -7,18 +10,22 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3001",
+    baseURL: "http://localhost:3001",
     trace: "on-first-retry",
   },
   expect: {
     timeout: 15_000,
   },
-  webServer: {
-    command: "NEXT_PUBLIC_AUTH_REPOSITORY=fake pnpm dev",
-    url: "http://127.0.0.1:3001",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: useExternalWebServer
+    ? undefined
+    : {
+        command: useBackend
+          ? "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:5001/api/v1 NEXT_PUBLIC_AUTH_REPOSITORY=http pnpm dev"
+          : "NEXT_PUBLIC_AUTH_REPOSITORY=fake pnpm dev",
+        url: "http://localhost:3001",
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
   projects: [
     {
       name: "chromium",
