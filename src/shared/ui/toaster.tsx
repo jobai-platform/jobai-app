@@ -58,7 +58,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className={`fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] rounded-[8px] border px-4 py-3 text-[14px] font-medium shadow-[0_18px_45px_rgba(26,26,26,0.14)] sm:right-6 sm:top-6 sm:max-w-sm ${tone}`}
+      className={`fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] rounded-[8px] border px-4 py-3 text-[14px] font-medium sm:right-6 sm:top-6 sm:max-w-sm ${tone}`}
       role="status"
     >
       {toast.message}

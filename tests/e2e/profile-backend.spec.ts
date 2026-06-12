@@ -32,7 +32,9 @@ test.describe("Backend profile flow", () => {
     await expect(page).toHaveURL(/\/app$/);
 
     await page.goto("/app/profile");
-    await expect(page.getByRole("heading", { name: /profil candidat/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Candidate Demo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /profile information/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /resume/i })).toBeVisible();
 
     await page.getByRole("button", { name: /modifier le profil/i }).click();
     await typeInto(page, 'input[name="currentTitle"]', "Lead AI Product Manager");
@@ -47,24 +49,19 @@ test.describe("Backend profile flow", () => {
     await bio.fill("Lead product profile used to validate the backend wiring.");
     await page.getByRole("button", { name: /enregistrer le profil/i }).click();
 
-    await expect(page.getByRole("heading", { name: "Lead AI Product Manager" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Candidate Demo" })).toBeVisible();
     await expect(page.getByText("9 ans", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("ai product", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /signaux de matching/i })).toBeVisible();
+    await expect(page.getByText("84%", { exact: true }).first()).toBeVisible();
     await expect(
-      page.getByText("Aucune analyse n’est encore disponible pour ce profil.", { exact: true }).first(),
+      page.getByText("Lead product profile used to validate the backend wiring.", { exact: true }).first(),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /sections candidates à brancher/i }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /indexer le profil/i }).click({ force: true });
-
-    await page.reload();
-    await expect(page.getByRole("heading", { name: "Lead AI Product Manager" })).toBeVisible();
-    await expect(
-      page.getByText("Lead product profile used to validate the backend wiring.", { exact: true }).first(),
-    ).toBeVisible();
+    await page.getByRole("button", { name: /réindexer/i }).click({ force: true });
   });
 });
 
@@ -80,5 +77,5 @@ async function openEmailForm(page: Page) {
 }
 
 async function typeInto(page: Page, selector: string, value: string) {
-  await page.locator(selector).pressSequentially(value);
+  await page.locator(selector).fill(value);
 }

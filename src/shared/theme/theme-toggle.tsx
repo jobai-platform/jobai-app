@@ -19,7 +19,7 @@ export function ThemeToggle() {
   const { mode, setMode } = useTheme();
 
   return (
-    <div className="inline-flex items-center rounded-full bg-black/95 p-1 shadow-[0_12px_24px_rgba(0,0,0,0.24)] ring-1 ring-white/5">
+    <div className="inline-flex items-center rounded-full bg-black/95 p-1 ring-1 ring-white/5">
       {options.map(({ mode: optionMode, label, icon: Icon }) => {
         const active = mode === optionMode;
 

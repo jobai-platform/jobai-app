@@ -52,7 +52,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error)}
             aria-required={requiredLabel || props["aria-required"]}
             className={cn(
-              "h-12 w-full rounded-control border border-border bg-card px-control-x py-control-y text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:shadow-focus-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 sm:text-sm",
+              "h-12 w-full rounded-control border border-border bg-card px-control-x py-control-y text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 sm:text-sm",
               endAdornment && "pr-12",
               error && "border-danger focus:border-danger",
               className,

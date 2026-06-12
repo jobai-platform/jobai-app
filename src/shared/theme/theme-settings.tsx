@@ -52,7 +52,7 @@ export function ThemeSettings() {
               className={cn(
                 "relative flex cursor-pointer flex-col gap-4 rounded-lg border p-4 transition",
                 "hover:border-primary/60 hover:bg-muted/60",
-                "focus-within:outline-none focus-within:shadow-focus-ring",
+                "focus-within:outline-none focus-within:outline focus-within:outline-2 focus-within:outline-primary focus-within:outline-offset-2",
                 isSelected
                   ? "border-primary bg-primary/10 text-foreground"
                   : "border-border bg-card text-foreground",

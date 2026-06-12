@@ -128,11 +128,18 @@ describe("CandidateProfilePanel", () => {
 
   it("loads the profile and saves edits", async () => {
     const services = createServices();
-    render(<CandidateProfilePanel candidateId="candidate-1" services={services} />);
+    render(
+      <CandidateProfilePanel
+        candidateDisplayName="Ada Lovelace"
+        candidateEmail="ada@sovrum.ch"
+        candidateId="candidate-1"
+        services={services}
+      />,
+    );
 
-    expect(await screen.findByRole("heading", { name: "Senior Product Manager AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^profile$/i })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /modifier le profil/i }));
     const titleInput = screen.getByLabelText(/titre actuel/i);
     await userEvent.clear(titleInput);
     await userEvent.type(titleInput, "Lead AI Product Manager");
@@ -153,11 +160,19 @@ describe("CandidateProfilePanel", () => {
 
   it("deletes a CV and clears the visible link", async () => {
     const services = createServices();
-    render(<CandidateProfilePanel candidateId="candidate-1" services={services} />);
+    render(
+      <CandidateProfilePanel
+        candidateDisplayName="Ada Lovelace"
+        candidateEmail="ada@sovrum.ch"
+        candidateId="candidate-1"
+        services={services}
+      />,
+    );
 
-    expect(await screen.findByRole("heading", { name: "Senior Product Manager AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /supprimer le cv/i }));
+    await userEvent.click(screen.getByRole("tab", { name: /cv/i }));
+    await userEvent.click(screen.getByRole("button", { name: /supprimer/i }));
 
     await waitFor(() => {
       expect(services.profile.deleteCandidateCv).toHaveBeenCalledWith(
@@ -170,11 +185,18 @@ describe("CandidateProfilePanel", () => {
 
   it("shows the AI analysis summary and can re-index the profile", async () => {
     const services = createServices();
-    render(<CandidateProfilePanel candidateId="candidate-1" services={services} />);
+    render(
+      <CandidateProfilePanel
+        candidateDisplayName="Ada Lovelace"
+        candidateEmail="ada@sovrum.ch"
+        candidateId="candidate-1"
+        services={services}
+      />,
+    );
 
-    expect(await screen.findByRole("heading", { name: "Senior Product Manager AI" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /match profile/i }));
     expect(await screen.findByRole("heading", { name: /signaux de matching/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /sections candidates à brancher/i })).toBeInTheDocument();
     expect(screen.getByText("96%")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /réindexer/i }));

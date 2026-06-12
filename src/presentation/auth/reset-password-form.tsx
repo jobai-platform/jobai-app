@@ -157,7 +157,7 @@ function PasswordVisibilityButton({
   return (
     <button
       aria-label={isVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-      className="rounded-full p-1 text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:shadow-focus-ring"
+      className="rounded-full p-1 text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       onClick={onClick}
       type="button"
     >

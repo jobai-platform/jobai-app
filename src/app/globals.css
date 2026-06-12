@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 :root {
-  --color-background: 247 250 255;
-  --color-foreground: 7 18 38;
-  --color-muted: 232 238 248;
-  --color-muted-foreground: 80 94 120;
-  --color-border: 198 210 232;
-  --color-card: 255 255 255;
+  --color-background: 255 255 243;
+  --color-foreground: 26 26 26;
+  --color-muted: 248 246 238;
+  --color-muted-foreground: 108 106 97;
+  --color-border: 244 240 225;
+  --color-card: 255 255 243;
   --color-primary: 0 78 255;
   --color-primary-foreground: 255 255 255;
   --color-accent: 0 208 169;
@@ -24,18 +24,18 @@
   --radius-badge: 999px;
   --focus-ring-width: 4px;
   --focus-ring-color: 0 78 255;
-  --shadow-panel: 0 18px 60px rgb(4 18 54 / 0.12);
-  --shadow-control: 0 10px 30px rgb(0 78 255 / 0.18);
-  --announcement-background: 247 250 255;
+  --shadow-panel: 0 0 #0000;
+  --shadow-control: 0 0 #0000;
+  --announcement-background: 255 255 243;
   --announcement-foreground: 0 78 255;
   --announcement-border: 0 78 255;
-  --marketing-background: 251 250 237;
-  --marketing-foreground: 17 19 24;
-  --marketing-muted: 99 100 93;
-  --marketing-card: 255 255 246;
-  --marketing-card-border: 220 217 190;
-  --marketing-soft: 241 239 220;
-  --marketing-soft-border: 212 209 183;
+  --marketing-background: 255 255 243;
+  --marketing-foreground: 26 26 26;
+  --marketing-muted: 108 106 97;
+  --marketing-card: 255 255 243;
+  --marketing-card-border: 244 240 225;
+  --marketing-soft: 248 246 238;
+  --marketing-soft-border: 244 240 225;
 }
 
 :root[data-theme="dark"] {
@@ -60,8 +60,8 @@
   --radius-badge: 999px;
   --focus-ring-width: 4px;
   --focus-ring-color: 0 78 255;
-  --shadow-panel: 0 18px 70px rgb(0 0 0 / 0.34);
-  --shadow-control: 0 10px 30px rgb(0 78 255 / 0.2);
+  --shadow-panel: 0 0 #0000;
+  --shadow-control: 0 0 #0000;
   --announcement-background: 5 7 10;
   --announcement-foreground: 255 255 255;
   --announcement-border: 255 255 255;
@@ -191,9 +191,19 @@ a {
   }
 }
 
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .route-progress {
   background: linear-gradient(90deg, #fbfaed 0%, rgb(var(--color-accent)) 52%, #fbfaed 100%);
-  box-shadow: 0 0 18px rgb(var(--color-accent) / 0.45);
   transition: opacity 160ms ease;
 }
 
@@ -230,11 +240,6 @@ a {
   background: rgb(var(--marketing-card));
   border-color: rgb(var(--marketing-card-border) / 0.62);
   color: rgb(var(--marketing-foreground));
-  box-shadow: 0 24px 80px rgb(0 6 183 / 0.12);
-}
-
-:root[data-theme="dark"] .marketing-job-card {
-  box-shadow: 0 18px 70px rgb(0 0 0 / 0.34);
 }
 
 .marketing-job-meta,
