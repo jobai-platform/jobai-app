@@ -18,7 +18,8 @@ async function authenticate(page: Page) {
     {
       name: sessionMarkerCookie,
       value: "present",
-      url: "http://127.0.0.1:3001",
+      domain: "localhost",
+      path: "/",
       sameSite: "Lax",
     },
   ]);
@@ -68,17 +69,15 @@ test("authenticated users can use the protected app shell", async ({ page }) => 
   await expect(page.locator("body")).not.toContainText("e2e-access-token");
 });
 
-test("profile theme controls update the active theme", async ({ page }) => {
-  await authenticate(page);
+test("theme controls update the active theme", async ({ page }) => {
+  await page.goto("/");
 
-  await page.goto("/app/profile");
-
-  await page.getByRole("radio", { name: /sombre/i }).check({ force: true });
+  await page.getByRole("button", { name: /sombre/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-  await page.getByRole("radio", { name: /clair/i }).check({ force: true });
+  await page.getByRole("button", { name: /clair/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-  await page.getByRole("radio", { name: /système/i }).check({ force: true });
-  await expect(page.getByRole("radio", { name: /système/i })).toBeChecked();
+  await page.getByRole("button", { name: /système/i }).click();
+  await expect(page.getByRole("button", { name: /système/i })).toHaveAttribute("aria-pressed", "true");
 });
