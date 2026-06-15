@@ -20,7 +20,7 @@ async function typeInto(page: Page, selector: string, value: string) {
 test.describe("Sprint 1 auth golden paths", () => {
   test.skip(({ isMobile }) => isMobile, "GP auth runs on chromium and webkit desktop only.");
 
-  test("GP1: Register lands on /profile without exposing refresh token cookie", async ({ page }) => {
+  test("GP1: Register lands on /overview without exposing refresh token cookie", async ({ page }) => {
     await page.goto("/register");
     await openEmailForm(page);
 
@@ -32,13 +32,13 @@ test.describe("Sprint 1 auth golden paths", () => {
     await expect(page.getByRole("button", { name: /créer le compte/i })).toBeEnabled();
     await page.getByRole("button", { name: /créer le compte/i }).click();
 
-    await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByRole("heading", { name: /ada lovelace/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("fake-session-token");
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });
 
-  test("GP2: Login lands on /profile", async ({ page }) => {
+  test("GP2: Login lands on /overview", async ({ page }) => {
     await page.goto("/login");
     await openEmailForm(page);
 
@@ -47,8 +47,8 @@ test.describe("Sprint 1 auth golden paths", () => {
     await expect(page.getByRole("button", { name: /se connecter/i })).toBeEnabled();
     await page.getByRole("button", { name: /se connecter/i }).click();
 
-    await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByRole("heading", { name: /candidate demo/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
   });
 
   test("GP3: Logout redirects to /login", async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe("Sprint 1 auth golden paths", () => {
     await typeInto(page, 'input[name="password"]', strongPassword);
     await expect(page.getByRole("button", { name: /se connecter/i })).toBeEnabled();
     await page.getByRole("button", { name: /se connecter/i }).click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(/\/overview$/);
 
     await page.getByRole("button", { name: /déconnexion/i }).click();
 
@@ -67,8 +67,8 @@ test.describe("Sprint 1 auth golden paths", () => {
   });
 
   test("GP4: protected profile next redirects back after login", async ({ page }) => {
-    await page.goto("/profile");
-    await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
+    await page.goto("/overview");
+    await expect(page).toHaveURL(/\/login\?next=%2Foverview$/);
 
     await openEmailForm(page);
     await typeInto(page, 'input[name="email"]', "candidate.gp4@sovrum.ch");
@@ -76,11 +76,11 @@ test.describe("Sprint 1 auth golden paths", () => {
     await expect(page.getByRole("button", { name: /se connecter/i })).toBeEnabled();
     await page.getByRole("button", { name: /se connecter/i }).click();
 
-    await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByRole("heading", { name: /candidate demo/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
   });
 
-  test("GP5: LinkedIn OAuth happy path redirects to profile with Freemium toast", async ({ page }) => {
+  test("GP5: LinkedIn OAuth happy path redirects to overview with Freemium toast", async ({ page }) => {
     await page.goto("/login");
     await page.evaluate(() => {
       window.sessionStorage.setItem("state", "linkedin-state");
@@ -89,7 +89,7 @@ test.describe("Sprint 1 auth golden paths", () => {
 
     await page.goto("/auth/linkedin/callback?code=new-linkedin-user&state=linkedin-state");
 
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(/\/overview$/);
     await expect(page.getByText("Bienvenue, plan Freemium")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });

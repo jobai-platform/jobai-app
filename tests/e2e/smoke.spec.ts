@@ -45,23 +45,23 @@ test("landing page exposes the Sovrum value proposition", async ({ page }) => {
 });
 
 test("unauthenticated users are redirected away from protected candidate routes", async ({ page }) => {
-  await page.goto("/profile");
+  await page.goto("/overview");
 
-  await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
-  await expect(page.getByRole("heading", { name: /profil candidat/i })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login\?next=%2Foverview$/);
+  await expect(page.getByRole("heading", { name: /complète ton profil/i })).toHaveCount(0);
 });
 
 test("authenticated users can use the protected candidate shell", async ({ page }) => {
   await authenticate(page);
 
-  await page.goto("/profile");
+  await page.goto("/overview");
 
-  await expect(page.getByRole("heading", { name: /candidate demo/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
   await expect(page.getByRole("link", { name: /explore/i })).toHaveAttribute(
     "href",
     "/search-agent",
   );
-  await expect(page.getByRole("link", { name: /candidate profile/i })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /profil/i })).toHaveAttribute(
     "href",
     "/profile",
   );

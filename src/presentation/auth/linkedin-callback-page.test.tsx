@@ -58,7 +58,7 @@ describe("LinkedInCallbackPage", () => {
     );
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/profile");
+      expect(replace).toHaveBeenCalledWith("/overview");
     });
 
     expect(callback).toHaveBeenCalledWith(
@@ -77,7 +77,7 @@ describe("LinkedInCallbackPage", () => {
     );
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/profile");
+      expect(replace).toHaveBeenCalledWith("/overview");
     });
 
     expect(showToast).not.toHaveBeenCalled();

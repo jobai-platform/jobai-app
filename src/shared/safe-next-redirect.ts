@@ -1,6 +1,6 @@
-const DEFAULT_NEXT_REDIRECT = "/profile";
+const DEFAULT_NEXT_REDIRECT = "/overview";
 
-const SAFE_NEXT_REDIRECT_PATTERN = /^(\/profile(?:[/?]|$)|\/search-agent(?:[/?]|$)|\/app(?:[/?]|$))/;
+const SAFE_NEXT_REDIRECT_PATTERN = /^(\/overview(?:[/?]|$)|\/profile(?:[/?]|$)|\/search-agent(?:[/?]|$)|\/app(?:[/?]|$))/;
 
 export function safeNextRedirect(next: string | null | undefined) {
   if (!next) {
@@ -23,7 +23,7 @@ export function normalizeCandidatePath(next: string) {
 
     const suffix = next.slice("/app".length);
     if (suffix.startsWith("?")) {
-      return `${DEFAULT_NEXT_REDIRECT}${suffix}`;
+      return `/overview${suffix}`;
     }
 
     return next.replace(/^\/app/, "");

@@ -29,7 +29,7 @@ test.describe("Backend profile flow", () => {
     await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
     await page.getByRole("button", { name: /créer le compte/i }).click();
 
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(/\/overview$/);
 
     await page.goto("/profile");
     await expect(page.getByRole("heading").first()).toBeVisible();

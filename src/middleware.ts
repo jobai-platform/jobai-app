@@ -3,7 +3,7 @@ import { SESSION_MARKER_COOKIE, SESSION_MARKER_VALUE } from "@/shared/auth/sessi
 import { normalizeCandidatePath } from "@/shared/safe-next-redirect";
 
 const VERCEL_DEPLOYMENT_COOKIE = "__vdpl";
-const PROTECTED_CANDIDATE_PATH = /^\/(profile|search-agent)(?:\/|$)/;
+const PROTECTED_CANDIDATE_PATH = /^\/(overview|profile|search-agent)(?:\/|$)/;
 
 export function middleware(request: NextRequest) {
   const legacyPath = request.nextUrl.pathname.startsWith("/app")
@@ -53,6 +53,8 @@ function hasSessionMarker(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/overview",
+    "/overview/:path*",
     "/profile",
     "/profile/:path*",
     "/search-agent",

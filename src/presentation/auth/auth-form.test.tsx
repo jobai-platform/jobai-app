@@ -107,7 +107,7 @@ describe("AuthForm", () => {
   });
 
   it("redirects a login to a safe next path", async () => {
-    currentSearchParams = new URLSearchParams("next=/profile");
+    currentSearchParams = new URLSearchParams("next=/overview");
     login.mockResolvedValue({ accessToken: "access-token", refreshToken: "refresh-token" });
     render(<AuthForm mode="login" />);
 
@@ -119,11 +119,11 @@ describe("AuthForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /se connecter/i }));
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/profile");
+      expect(replace).toHaveBeenCalledWith("/overview");
     });
   });
 
-  it("falls back to /profile for malicious next paths", async () => {
+  it("falls back to /overview for malicious next paths", async () => {
     currentSearchParams = new URLSearchParams("next=https://evil.com");
     login.mockResolvedValue({ accessToken: "access-token", refreshToken: "refresh-token" });
     render(<AuthForm mode="login" />);
@@ -136,7 +136,7 @@ describe("AuthForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /se connecter/i }));
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/profile");
+      expect(replace).toHaveBeenCalledWith("/overview");
     });
   });
 
@@ -162,7 +162,7 @@ describe("AuthForm", () => {
 
     await waitFor(() => {
       expect(showToast).toHaveBeenCalledWith("success", "Bienvenue, plan Freemium");
-      expect(replace).toHaveBeenCalledWith("/profile");
+      expect(replace).toHaveBeenCalledWith("/overview");
     });
   });
 });

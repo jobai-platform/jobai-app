@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AuthSessionUseCases } from "./use-auth-session";
 import { useAuthSession } from "./use-auth-session";
 
-const PROTECTED_CANDIDATE_PATH = /^\/(profile|search-agent)(\/|$)/;
+const PROTECTED_CANDIDATE_PATH = /^\/(overview|profile|search-agent)(\/|$)/;
 
 type RequireAuthProps = {
   children: ReactNode;

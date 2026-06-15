@@ -8,7 +8,7 @@ import { RequireAuth } from "./require-auth";
 import type { AuthSessionUseCases } from "./use-auth-session";
 
 const replace = vi.fn();
-let currentPathname = "/profile";
+let currentPathname = "/overview";
 let currentSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
@@ -45,7 +45,7 @@ describe("RequireAuth", () => {
   beforeEach(() => {
     replace.mockReset();
     vi.mocked(showToast).mockReset();
-    currentPathname = "/profile";
+    currentPathname = "/overview";
     currentSearchParams = new URLSearchParams();
   });
 
@@ -66,7 +66,7 @@ describe("RequireAuth", () => {
   });
 
   it("redirects unauthenticated app routes to login with next", async () => {
-    currentPathname = "/profile";
+    currentPathname = "/overview";
     currentSearchParams = new URLSearchParams("tab=cv");
     const useCases = createUseCases(null, vi.fn().mockResolvedValue(null));
 
@@ -78,7 +78,7 @@ describe("RequireAuth", () => {
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(
-      "/login?next=%2Fprofile%3Ftab%3Dcv",
+      "/login?next=%2Foverview%3Ftab%3Dcv",
       );
     });
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
