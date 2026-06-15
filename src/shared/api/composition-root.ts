@@ -17,7 +17,7 @@ export type ApplicationServices = ReturnType<typeof createApplicationServices>;
 
 export function createApplicationServices() {
   const sessionStore = new BrowserSessionStore();
-  const useHttpRepositories = Boolean(env.apiBaseUrl && env.authRepository === "http");
+  const useHttpRepositories = Boolean(env.apiBaseUrl && env.authRepository !== "fake");
   const useHttpProfileRepository = Boolean(env.apiBaseUrl);
   const authRepository = useHttpRepositories
     ? new HttpAuthRepository({ sessionStore })

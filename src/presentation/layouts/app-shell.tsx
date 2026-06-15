@@ -12,12 +12,12 @@ import {
   Compass,
   ChevronRight,
   CircleQuestionMark,
-  Home,
   LogOut,
   Monitor,
   Sun,
   Moon,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
 import { createApplicationServices } from "@/shared/api/composition-root";
 import { useTheme } from "@/shared/theme/theme-provider";
@@ -30,24 +30,23 @@ type SessionUser = {
 type NavItem = {
   href?: string;
   label: string;
-  icon: typeof Home;
+  icon: LucideIcon;
   activeMatch?: (pathname: string) => boolean;
   disabled?: boolean;
 };
 
 const navItems: NavItem[] = [
-  { href: "/app", label: "Home", icon: Home, activeMatch: (pathname) => pathname === "/app" },
   {
-    href: "/app/search-agent",
+    href: "/search-agent",
     label: "Explore",
     icon: Compass,
-    activeMatch: (pathname) => pathname.startsWith("/app/search-agent"),
+    activeMatch: (pathname) => pathname.startsWith("/search-agent"),
   },
   {
-    href: "/app/profile",
-    label: "Profile",
+    href: "/profile",
+    label: "Candidate profile",
     icon: UserRound,
-    activeMatch: (pathname) => pathname.startsWith("/app/profile"),
+    activeMatch: (pathname) => pathname.startsWith("/profile"),
   },
 ];
 
@@ -110,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         style={{ fontFamily: 'GeistSans, "GeistSans Fallback", ui-sans-serif, system-ui, sans-serif' }}
       >
         <div className="flex w-full flex-col items-center justify-center gap-2 p-2 md:pt-3.5" data-sidebar="header">
-          <Link className="flex items-center" href="/app" aria-label="Sovrum">
+          <Link className="flex items-center" href="/profile" aria-label="Sovrum">
             <span className="flex h-8 w-8 items-center justify-center">
               <svg aria-hidden="true" className="h-8 w-8 text-white" viewBox="0 0 32 32" fill="none">
                 <circle cx="16" cy="16" r="11.5" stroke="currentColor" strokeOpacity="0.95" strokeWidth="1.4" />
@@ -205,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="absolute bottom-10 left-[calc(100%+4px)] z-50 max-h-[430px] w-[278px] overflow-y-auto rounded-lg border border-[rgb(var(--marketing-card-border)/0.62)] bg-[rgb(var(--marketing-background))] p-1 text-[rgb(var(--marketing-foreground))]">
                 <Link
                   className="relative flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 font-normal transition-colors hover:bg-[rgb(var(--marketing-soft)/0.44)]"
-                  href="/app/profile"
+                  href="/profile"
                 >
                   <div className="flex items-center space-x-3">
                     <span className="relative flex h-8 w-8 shrink-0 overflow-hidden rounded-full">
@@ -222,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <Link
                   className="relative flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm font-normal transition-colors hover:bg-[rgb(var(--marketing-soft)/0.44)]"
-                  href="/app/profile"
+                  href="/profile"
                 >
                   <Bell aria-hidden="true" className="size-4 shrink-0 text-[rgb(var(--marketing-muted))]" />
                   <div className="flex-1">

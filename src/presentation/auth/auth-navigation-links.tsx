@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { normalizeCandidatePath } from "@/shared/safe-next-redirect";
 
 export function RegisterLink() {
   const searchParams = useSearchParams();
@@ -37,8 +38,10 @@ export function LoginLink({
 }
 
 function getAuthHref(pathname: "/login" | "/register", nextPath: string | null) {
-  if (nextPath && /^\/app(\/|$)/.test(nextPath)) {
-    return `${pathname}?next=${encodeURIComponent(nextPath)}`;
+  const normalizedNextPath = nextPath ? normalizeCandidatePath(nextPath) : null;
+
+  if (normalizedNextPath) {
+    return `${pathname}?next=${encodeURIComponent(normalizedNextPath)}`;
   }
 
   return pathname;

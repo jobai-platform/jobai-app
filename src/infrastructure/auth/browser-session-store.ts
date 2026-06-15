@@ -43,6 +43,10 @@ export class BrowserSessionStore implements SessionStore {
   getSession() {
     const rawSession = this.storage?.getItem(SESSION_KEY);
     if (!rawSession) {
+      if (memorySession) {
+        this.setSessionMarker();
+      }
+
       return memorySession;
     }
 
@@ -57,6 +61,7 @@ export class BrowserSessionStore implements SessionStore {
         accessToken: storedSession.accessToken || memoryAccessToken || "",
       };
       memoryAccessToken = memorySession.accessToken;
+      this.setSessionMarker();
       return memorySession;
     } catch {
       this.clearSession();

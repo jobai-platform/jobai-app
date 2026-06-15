@@ -2,6 +2,7 @@ import axios from "axios";
 import MockAdapter from "axios-mock-adapter";
 import { describe, expect, it, vi } from "vitest";
 import {
+  ProfileError,
   ProfileNotFoundError,
   ProfileSessionExpiredError,
   ProfileValidationError,
@@ -167,6 +168,17 @@ describe("HttpProfileRepository", () => {
     });
 
     expect(refreshSession).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the session when the retried profile request still returns 401", async () => {
+    const { mock, refreshSession, repository, store } = createHarness();
+    mock.onGet("/candidates/me/profile").replyOnce(401);
+    mock.onGet("/candidates/me/profile").replyOnce(401);
+
+    await expect(repository.getCandidateProfile("candidate-1")).rejects.toThrow(ProfileError);
+
+    expect(refreshSession).toHaveBeenCalledOnce();
+    expect(store.getSession()).toEqual(session);
   });
 
   it("maps backend errors to stable profile errors", async () => {

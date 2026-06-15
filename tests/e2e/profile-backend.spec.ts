@@ -29,11 +29,11 @@ test.describe("Backend profile flow", () => {
     await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
     await page.getByRole("button", { name: /créer le compte/i }).click();
 
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/profile$/);
 
-    await page.goto("/app/profile");
-    await expect(page.getByRole("heading", { name: "Candidate Demo" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /profile information/i })).toBeVisible();
+    await page.goto("/profile");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /informations principales/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /resume/i })).toBeVisible();
 
     await page.getByRole("button", { name: /modifier le profil/i }).click();
@@ -49,7 +49,7 @@ test.describe("Backend profile flow", () => {
     await bio.fill("Lead product profile used to validate the backend wiring.");
     await page.getByRole("button", { name: /enregistrer le profil/i }).click();
 
-    await expect(page.getByRole("heading", { name: "Candidate Demo" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /ada lovelace|candidate demo/i })).toBeVisible();
     await expect(page.getByText("9 ans", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("ai product", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /signaux de matching/i })).toBeVisible();

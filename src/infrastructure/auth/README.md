@@ -16,8 +16,8 @@ key remains readable so older LinkedIn login flows can complete safely.
 ## Safe next redirects
 
 Post-auth redirects must use `safeNextRedirect()` from `src/shared/safe-next-redirect.ts`.
-The helper allows only internal `/app` paths using the `^/app(/|$)` whitelist and falls
-back to `/app` for empty, malformed, or external values.
+The helper allows only internal candidate paths using the `^/(profile|search-agent)(/|$)`
+whitelist and falls back to `/profile` for empty, malformed, or external values.
 
 ## Multi-tab auth sync
 

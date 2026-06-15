@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Check,
   ChevronRight,
@@ -46,7 +46,7 @@ const sampleJobs: JobCard[] = [
     statusLabel: "Approved",
     statusTone: "success",
     location: "Lausanne · Hybrid",
-    summary: "Senior AI product role focused on compliance-aware workflow orchestration.",
+    summary: "AI product role focused on workflow orchestration.",
     tags: ["CHF 140k-165k", "AI", "B2B"],
     title: "Senior AI Product Manager",
   },
@@ -59,7 +59,7 @@ const sampleJobs: JobCard[] = [
     statusLabel: "Approved",
     statusTone: "success",
     location: "Zurich · Remote-first",
-    summary: "Lead product discovery for a sovereign hiring and workflow platform.",
+    summary: "Product discovery for a sovereign hiring platform.",
     tags: ["Remote", "Platform", "Product"],
     title: "Product Lead",
   },
@@ -72,7 +72,7 @@ const sampleJobs: JobCard[] = [
     statusLabel: "Approved",
     statusTone: "success",
     location: "Bern · Hybrid",
-    summary: "Growth-oriented product role with direct collaboration across design and engineering.",
+    summary: "Growth role with direct collaboration across design and engineering.",
     tags: ["Growth", "SaaS", "CHF"],
     title: "Lead Product Manager",
   },
@@ -94,15 +94,15 @@ export function OverviewDashboard({
   const onboardingLinks = useMemo(
     () => [
       {
-        href: "/app/profile",
+        href: "/profile",
         label: "Profil candidat",
       },
       {
-        href: "/app/search-agent",
+        href: "/search-agent",
         label: "SearchAgent",
       },
       {
-        href: "/app/profile",
+        href: "/profile",
         label: "Sécurité",
       },
     ],
@@ -219,18 +219,89 @@ export function OverviewDashboard({
 }
 
 const overviewCardBaseClassName =
-  "group flex h-full min-h-[155px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
+  "group flex h-full min-h-[155px] flex-col overflow-hidden rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
 
 const overviewEmptyCardBaseClassName =
-  "flex h-full min-h-[155px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-center text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset]";
+  "flex h-full min-h-[155px] flex-col overflow-hidden rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-center text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset]";
 
 const overviewCardTagClassName =
-  "inline-flex items-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] px-2.5 py-1 text-[12px] font-medium text-[#6c6a61]";
+  "inline-flex items-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] px-2 py-0.5 text-[11px] font-medium text-[#6c6a61]";
+
+const overviewCardStyle: CSSProperties = {
+  animationDelay: "0s",
+  animationDirection: "normal",
+  animationDuration: "0.4s",
+  animationFillMode: "both",
+  animationIterationCount: 1,
+  animationName: "fadeUp",
+  animationPlayState: "running",
+  animationRangeEnd: "normal",
+  animationRangeStart: "normal",
+  animationTimeline: "auto",
+  animationTimingFunction: "ease",
+  backgroundColor: "rgb(255, 255, 243)",
+  borderBottomColor: "rgb(244, 240, 225)",
+  borderBottomLeftRadius: "8px",
+  borderBottomRightRadius: "8px",
+  borderBottomStyle: "solid",
+  borderBottomWidth: "1px",
+  borderLeftColor: "rgb(244, 240, 225)",
+  borderLeftStyle: "solid",
+  borderLeftWidth: "1px",
+  borderRightColor: "rgb(244, 240, 225)",
+  borderRightStyle: "solid",
+  borderRightWidth: "1px",
+  borderTopColor: "rgb(244, 240, 225)",
+  borderTopLeftRadius: "8px",
+  borderTopRightRadius: "8px",
+  borderTopStyle: "solid",
+  borderTopWidth: "1px",
+  boxSizing: "border-box",
+  color: "rgb(26, 26, 26)",
+  colorScheme: "light",
+  cursor: "pointer",
+  display: "flex",
+  flexDirection: "column",
+  fontFamily: 'GeistSans, "GeistSans Fallback"',
+  fontFeatureSettings: "normal",
+  fontVariationSettings: "normal",
+  height: "155.094px",
+  lineHeight: "24px",
+  marginBottom: "0px",
+  marginLeft: "0px",
+  marginRight: "0px",
+  marginTop: "0px",
+  outlineColor: "oklab(0.217785 0.00000996143 0.00000435114 / 0.5)",
+  paddingBlockEnd: "16px",
+  paddingBlockStart: "16px",
+  paddingBottom: "16px",
+  paddingInlineEnd: "16px",
+  paddingInlineStart: "16px",
+  paddingLeft: "16px",
+  paddingRight: "16px",
+  paddingTop: "16px",
+  scrollbarColor: "rgb(26, 26, 26) rgba(0, 0, 0, 0)",
+  tabSize: 4,
+  textSizeAdjust: "100%",
+  transitionDuration: "0.15s",
+  transitionProperty: "all",
+  transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+  unicodeBidi: "isolate",
+  userSelect: "none",
+  WebkitFontSmoothing: "antialiased",
+  WebkitTapHighlightColor: "rgba(0, 0, 0, 0)",
+};
+
+const overviewEmptyCardStyle: CSSProperties = {
+  ...overviewCardStyle,
+  cursor: "default",
+  textAlign: "center",
+};
 
 function JobCardView({ job }: { job: JobCard }) {
   return (
-    <article className={`${overviewCardBaseClassName} animate-[fadeUp_0.4s_ease_both]`}>
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <article className={overviewCardBaseClassName} style={overviewCardStyle}>
+      <div className="mb-2.5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d7d2ba] bg-[#ece7cf]">
             <span className="text-[10px] font-semibold text-[#6c6a61]">{job.companyInitials}</span>
@@ -244,18 +315,28 @@ function JobCardView({ job }: { job: JobCard }) {
         />
       </div>
 
-      <div className="mb-1 text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] text-[#1a1a1a]">
+      <div className="mb-1 text-[15px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1a1a1a]">
         {job.title}
       </div>
-      <p className="mb-3.5 flex flex-1 items-center gap-2 text-[12px] font-medium text-[#6c6a61]">
+      <p className="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-[#6c6a61]">
         <span>{job.publishedAt}</span>
         <span aria-hidden="true">·</span>
         <span>{job.location}</span>
       </p>
 
-      <p className="mb-3 text-[14px] leading-6 text-[#6c6a61]">{job.summary}</p>
+      <p
+        className="mb-2 text-[12px] leading-5 text-[#6c6a61]"
+        style={{
+          display: "-webkit-box",
+          WebkitBoxOrient: "vertical",
+          WebkitLineClamp: 1,
+          overflow: "hidden",
+        }}
+      >
+        {job.summary}
+      </p>
 
-      <div className="mt-auto flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {job.tags.map((tag) => (
           <span className={overviewCardTagClassName} key={tag}>
             {tag}
@@ -263,9 +344,9 @@ function JobCardView({ job }: { job: JobCard }) {
         ))}
       </div>
 
-      <div className="mt-4 flex items-end justify-between gap-2.5">
+      <div className="mt-auto flex items-end justify-between gap-2.5 pt-3">
         <span className="shrink-0 whitespace-nowrap">
-          <span className="text-[12px] font-medium text-[#a19d92]">Earned </span>
+          <span className="text-[11px] font-medium text-[#a19d92]">Earned </span>
           <strong className="text-[15px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{job.earned}</strong>
         </span>
         <span className="flex items-center gap-1 text-[12px] font-medium text-[#6c6a61] transition-opacity duration-200 group-hover:opacity-80">
@@ -279,7 +360,7 @@ function JobCardView({ job }: { job: JobCard }) {
 
 function EmptyJobsState({ tabLabel }: { tabLabel: string }) {
   return (
-    <div className={`${overviewEmptyCardBaseClassName} animate-[fadeUp_0.4s_ease_both] items-center justify-center`}>
+    <div className={overviewEmptyCardBaseClassName} style={overviewEmptyCardStyle}>
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] text-[#6c6a61]">
         <CircleDashed className="h-5 w-5" />
       </div>

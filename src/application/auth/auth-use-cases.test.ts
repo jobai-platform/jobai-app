@@ -346,6 +346,17 @@ describe("createAuthUseCases", () => {
       expect(store.getSession()).toBeNull();
       expect(repository.me).not.toHaveBeenCalled();
     });
+
+    it("keeps the current session when backend validation fails for a non-auth reason", async () => {
+      store.saveSession(mockSession);
+      repository.me.mockRejectedValue(new Error("backend unavailable"));
+
+      const result = await services.bootSession();
+
+      expect(result).toEqual(mockSession.user);
+      expect(store.getSession()).toEqual(mockSession);
+      expect(repository.refresh).not.toHaveBeenCalled();
+    });
   });
 
   describe("linkedInOAuth", () => {

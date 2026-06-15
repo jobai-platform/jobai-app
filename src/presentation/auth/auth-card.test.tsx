@@ -173,7 +173,7 @@ describe("AuthCard register UX", () => {
 
 describe("auth navigation links", () => {
   beforeEach(() => {
-    currentSearchParams = new URLSearchParams("next=/app/profile");
+    currentSearchParams = new URLSearchParams("next=/profile");
   });
 
   it("preserves next on the register link", () => {
@@ -181,7 +181,7 @@ describe("auth navigation links", () => {
 
     expect(screen.getByRole("link", { name: /créer un compte/i })).toHaveAttribute(
       "href",
-      "/register?next=%2Fapp%2Fprofile",
+      "/register?next=%2Fprofile",
     );
   });
 
@@ -190,7 +190,7 @@ describe("auth navigation links", () => {
 
     expect(screen.getByRole("link", { name: /se connecter/i })).toHaveAttribute(
       "href",
-      "/login?next=%2Fapp%2Fprofile",
+      "/login?next=%2Fprofile",
     );
   });
 });

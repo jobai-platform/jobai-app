@@ -44,30 +44,27 @@ test("landing page exposes the Sovrum value proposition", async ({ page }) => {
   await expect(page.getByRole("link", { name: /créer mon agent/i })).toHaveAttribute("href", "/register");
 });
 
-test("unauthenticated users are redirected away from protected app routes", async ({ page }) => {
-  await page.goto("/app");
+test("unauthenticated users are redirected away from protected candidate routes", async ({ page }) => {
+  await page.goto("/profile");
 
-  await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
-  await expect(page.getByRole("heading", { name: /tableau de bord/i })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
+  await expect(page.getByRole("heading", { name: /profil candidat/i })).toHaveCount(0);
 });
 
-test("authenticated users can use the protected app shell", async ({ page }) => {
+test("authenticated users can use the protected candidate shell", async ({ page }) => {
   await authenticate(page);
 
-  await page.goto("/app");
+  await page.goto("/profile");
 
-  await expect(page.getByRole("heading", { name: /tableau de bord/i })).toBeVisible();
-  await expect(page.getByText(/aucune auto-candidature/i)).toBeVisible();
-  await expect(page.getByRole("link", { name: /profil/i })).toHaveAttribute(
+  await expect(page.getByRole("heading", { name: /candidate demo/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /explore/i })).toHaveAttribute(
     "href",
-    "/app/profile",
+    "/search-agent",
   );
-  await expect(page.getByRole("link", { name: /searchagent/i })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /candidate profile/i })).toHaveAttribute(
     "href",
-    "/app/search-agent",
+    "/profile",
   );
-  await expect(page.getByRole("heading", { name: /preview vercel/i })).toBeVisible();
-  await expect(page.getByText(/aucun preview vercel n’est exposé en local/i)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("e2e-access-token");
 });
 

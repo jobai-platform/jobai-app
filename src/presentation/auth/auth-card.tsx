@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui";
+import { normalizeCandidatePath } from "@/shared/safe-next-redirect";
 import { AuthForm } from "./auth-form";
 
 export function AuthCard({
@@ -59,8 +60,10 @@ export function AuthCard({
 }
 
 function getAuthHref(pathname: "/login" | "/register", nextPath: string | null) {
-  if (nextPath && /^\/app(\/|$)/.test(nextPath)) {
-    return `${pathname}?next=${encodeURIComponent(nextPath)}`;
+  const normalizedNextPath = nextPath ? normalizeCandidatePath(nextPath) : null;
+
+  if (normalizedNextPath) {
+    return `${pathname}?next=${encodeURIComponent(normalizedNextPath)}`;
   }
 
   return pathname;

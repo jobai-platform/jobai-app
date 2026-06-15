@@ -8,7 +8,7 @@ import { RequireAuth } from "./require-auth";
 import type { AuthSessionUseCases } from "./use-auth-session";
 
 const replace = vi.fn();
-let currentPathname = "/app";
+let currentPathname = "/profile";
 let currentSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
@@ -45,7 +45,7 @@ describe("RequireAuth", () => {
   beforeEach(() => {
     replace.mockReset();
     vi.mocked(showToast).mockReset();
-    currentPathname = "/app";
+    currentPathname = "/profile";
     currentSearchParams = new URLSearchParams();
   });
 
@@ -66,7 +66,7 @@ describe("RequireAuth", () => {
   });
 
   it("redirects unauthenticated app routes to login with next", async () => {
-    currentPathname = "/app/profile";
+    currentPathname = "/profile";
     currentSearchParams = new URLSearchParams("tab=cv");
     const useCases = createUseCases(null, vi.fn().mockResolvedValue(null));
 
@@ -78,14 +78,14 @@ describe("RequireAuth", () => {
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(
-        "/login?next=%2Fapp%2Fprofile%3Ftab%3Dcv",
+      "/login?next=%2Fprofile%3Ftab%3Dcv",
       );
     });
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   });
 
   it("redirects expired sessions to login with a sober reason", async () => {
-    currentPathname = "/app/search-agent";
+    currentPathname = "/search-agent";
     const useCases = {
       bootSessionUseCase: vi.fn().mockResolvedValue(null),
       getCurrentSessionUseCase: vi
@@ -103,7 +103,7 @@ describe("RequireAuth", () => {
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith(
-        "/login?next=%2Fapp%2Fsearch-agent&reason=session_expired",
+        "/login?next=%2Fsearch-agent&reason=session_expired",
       );
     });
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();

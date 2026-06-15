@@ -58,6 +58,7 @@ describe("BrowserSessionStore", () => {
     });
     expect(store.getAccessToken()).toBe("access-token");
     expect(window.sessionStorage.getItem("sovrum.auth.session")).toContain("access-token");
+    expect(document.cookie).toContain(`${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}`);
   });
 
   it("clears session and OAuth state", () => {
