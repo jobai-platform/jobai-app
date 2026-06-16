@@ -240,6 +240,7 @@ describe("CandidateProfilePanel", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /correspondance/i }));
     expect(screen.getByRole("heading", { name: /profil de correspondance/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /réindexer/i }));

@@ -34,7 +34,7 @@ import {
   ProfileValidationError,
 } from "@/domain/profile/profile-errors";
 import { createApplicationServices, type ApplicationServices } from "@/shared/api/composition-root";
-import { Badge, Button, Input, StatusChip } from "@/shared/ui";
+import { Badge, Button, Input, StatusChip, Tabs, TabsList, TabsTrigger } from "@/shared/ui";
 import { showToast } from "@/shared/ui/toast";
 import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
@@ -361,40 +361,25 @@ export function CandidateProfilePanel({
           locationSummary={profileLocationSummary}
         />
 
-        <div className="border-border mt-2 flex items-end border-b">
-          <nav aria-label="Profile tabs" className="scrollbar-hide relative flex-1 overflow-x-auto">
-            <div className="relative flex flex-nowrap items-center gap-[6px] pb-0.5" role="tablist">
-              {profileTabItems.map((item) => {
-                const active = activeTab === item.href;
-
-                return (
-                  <button
-                    aria-selected={active}
-                    className={[
-                      "flex h-[46px] shrink-0 items-center px-3 text-sm leading-5 whitespace-nowrap transition-colors duration-300",
-                      active ? "text-foreground font-medium" : "text-muted-foreground font-normal hover:text-foreground",
-                    ].join(" ")}
-                    key={item.label}
-                    role="tab"
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.href);
-                      document.getElementById(item.href.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                  >
+        <Tabs onValueChange={setActiveTab} value={activeTab}>
+          <div className="border-border mt-2 flex items-end border-b">
+            <TabsList className="scrollbar-hide relative flex-1 overflow-x-auto">
+              <div className="relative flex flex-nowrap items-center gap-[6px] pb-0.5">
+                {profileTabItems.map((item) => (
+                  <TabsTrigger key={item.label} value={item.href}>
                     {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-        </div>
+                  </TabsTrigger>
+                ))}
+              </div>
+            </TabsList>
+          </div>
 
-        <div className="pb-12 pt-6">
-          <div className="space-y-0">
+          <div className="pb-12 pt-6">
+            {activeTab === "#profile" ? (
+              <div className="space-y-0">
             <section id="profile" className="scroll-mt-24">
               <h2 className="mb-1 text-xl font-semibold tracking-tight">Informations de profil</h2>
-              <p className="mb-8 text-sm text-muted-foreground">Gérez vos informations personnelles et publiques.</p>
+              <p className="mb-8 text-sm text-muted-foreground">Gérez vos informations personnelles.</p>
 
               <form
                 className="space-y-8"
@@ -670,9 +655,6 @@ export function CandidateProfilePanel({
 
                 <ProfileSection description="Cette action ferme votre session sur ce navigateur." title="Déconnexion">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-                    {/*<p className="text-sm leading-6 text-muted-foreground">*/}
-                    {/*  Cette action ferme votre session sur ce navigateur.*/}
-                    {/*</p>*/}
                     <Button
                       loading={isLogoutLoading}
                       onClick={async () => {
@@ -695,8 +677,11 @@ export function CandidateProfilePanel({
                 </ProfileSection>
               </form>
             </section>
+              </div>
+            ) : null}
 
-            <section id="match-profile" className="space-y-8 scroll-mt-24">
+            {activeTab === "#match-profile" ? (
+              <section id="match-profile" className="space-y-8 scroll-mt-24">
               <ProfileSection
                 description="Le backend calcule le signal de correspondance dès que le profil est complet."
                 title="Profil de correspondance"
@@ -804,10 +789,10 @@ export function CandidateProfilePanel({
                 ) : null}
               </div>
             </section>
+            ) : null}
 
-            <hr className="border-border my-10" />
-
-            <section id="identity-security" className="space-y-6 scroll-mt-24">
+            {activeTab === "#identity-security" ? (
+              <section id="identity-security" className="space-y-6 scroll-mt-24">
               <ProfileSection description="Ce que la plateforme sait et protège." title="Identité et sécurité">
                 <div className="space-y-3">
                   <KeyValueRow label="Session" value="Active" />
@@ -835,10 +820,10 @@ export function CandidateProfilePanel({
                 </ProfileSection>
               </div>
             </section>
+            ) : null}
 
-            <hr className="border-border my-10" />
-
-            <section id="communications" className="space-y-6 scroll-mt-24">
+            {activeTab === "#communications" ? (
+              <section id="communications" className="space-y-6 scroll-mt-24">
               <ProfileSection description="Canaux visibles pour le candidat." title="Communications">
                 <div className="space-y-3">
                   <KeyValueRow label="Email principal" value={candidateEmail} />
@@ -855,10 +840,10 @@ export function CandidateProfilePanel({
                 </p>
               </ProfileSection>
             </section>
+            ) : null}
 
-            <hr className="border-border my-10" />
-
-            <section id="availability" className="space-y-6 scroll-mt-24">
+            {activeTab === "#availability" ? (
+              <section id="availability" className="space-y-6 scroll-mt-24">
               <ProfileSection description="Disponibilité et contexte de recherche." title="Disponibilité">
                 <div className="space-y-3">
                   <KeyValueRow label="Préférence" value={profile ? remotePreferenceLabels[profile.remotePreference] : "—"} />
@@ -875,10 +860,10 @@ export function CandidateProfilePanel({
                 </p>
               </ProfileSection>
             </section>
+            ) : null}
 
-            <hr className="border-border my-10" />
-
-            <section id="legal" className="space-y-6 scroll-mt-24">
+            {activeTab === "#legal" ? (
+              <section id="legal" className="space-y-6 scroll-mt-24">
               <ProfileSection description="Cadre légal et confidentialité." title="Juridique">
                 <div className="space-y-3">
                   <KeyValueRow label="Traitement" value="Via le backend Sovrum" />
@@ -895,10 +880,10 @@ export function CandidateProfilePanel({
                 </p>
               </ProfileSection>
             </section>
+            ) : null}
 
-            <hr className="border-border my-10" />
-
-            <section id="activity" className="space-y-6 scroll-mt-24">
+            {activeTab === "#activity" ? (
+              <section id="activity" className="space-y-6 scroll-mt-24">
               <ProfileSection
                 actions={<StatusChip label={analysisSummary?.isIndexed ? "Indexé" : "Brouillon"} status={analysisSummary?.isIndexed ? "ready" : "draft"} />}
                 description="Historique récent de la synchronisation."
@@ -939,8 +924,9 @@ export function CandidateProfilePanel({
 
               {analysisError ? <InlineError>{analysisError}</InlineError> : null}
             </section>
+            ) : null}
           </div>
-        </div>
+        </Tabs>
       </div>
     </div>
   );
