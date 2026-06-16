@@ -138,19 +138,28 @@ describe("CandidateProfilePanel", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^profile$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^profil$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /correspondance/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /informations de profil/i })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Ada")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Lovelace")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save changes/i })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /interview language/i })).toHaveTextContent("Français");
 
-    const titleInput = screen.getByLabelText(/titre actuel/i);
-    await userEvent.clear(titleInput);
-    await userEvent.type(titleInput, "Lead AI Product Manager");
+    const usernameInput = screen.getByLabelText(/username/i);
+    await userEvent.clear(usernameInput);
+    await userEvent.type(usernameInput, "ada.lovelace");
 
-    await userEvent.click(screen.getByRole("button", { name: /enregistrer le profil/i }));
+    await userEvent.click(screen.getByRole("combobox", { name: /interview language/i }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /english/i }));
+    expect(screen.getByRole("combobox", { name: /interview language/i })).toHaveTextContent("English");
+
+    await userEvent.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => {
       expect(services.profile.updateCandidateProfile).toHaveBeenCalledWith(
         "candidate-1",
         expect.objectContaining({
-          currentTitle: "Lead AI Product Manager",
           cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
           skills: ["product strategy", "ai"],
         }),
@@ -170,9 +179,8 @@ describe("CandidateProfilePanel", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("tab", { name: /cv/i }));
-    await userEvent.click(screen.getByRole("button", { name: /supprimer/i }));
+    expect(screen.getByRole("heading", { name: /resume/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /remove/i }));
 
     await waitFor(() => {
       expect(services.profile.deleteCandidateCv).toHaveBeenCalledWith(
@@ -180,7 +188,7 @@ describe("CandidateProfilePanel", () => {
       );
     });
 
-    expect(screen.getByText(/aucun cv n’est encore lié/i)).toBeInTheDocument();
+    expect(screen.getByText(/no resume uploaded/i)).toBeInTheDocument();
   });
 
   it("shows the AI analysis summary and can re-index the profile", async () => {
@@ -195,9 +203,7 @@ describe("CandidateProfilePanel", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: /match profile/i }));
-    expect(await screen.findByRole("heading", { name: /signaux de matching/i })).toBeInTheDocument();
-    expect(screen.getByText("96%")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /profil de correspondance/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /réindexer/i }));
 

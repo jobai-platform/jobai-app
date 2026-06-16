@@ -79,9 +79,9 @@ const sampleJobs: JobCard[] = [
 ];
 
 const tabLabels: Record<JobTab, string> = {
-  opportunities: "Opportunitées",
-  applied: "Postulée",
-  awaiting: "Awating review",
+  opportunities: "Opportunities",
+  applied: "Applied",
+  awaiting: "Awaiting review",
 };
 
 export function OverviewDashboard({
@@ -119,12 +119,20 @@ export function OverviewDashboard({
       <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
         <div className="space-y-8">
           <div className="flex flex-wrap items-start justify-end gap-3">
-            <UtilityPill label="Office Hours · Tue 4:00 PM" icon={<Clock3 className="h-3.5 w-3.5" />} />
+            <UtilityPill
+              label="Office Hours · Tue 4:00 PM"
+              icon={
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-success animate-[liveDot_1.4s_ease-in-out_infinite]" />
+                  <Clock3 className="h-3.5 w-3.5" />
+                </span>
+              }
+            />
             <UtilityPill label="What&apos;s new" icon={<Sparkles className="h-3.5 w-3.5" />} />
           </div>
 
           <section
-            className="marketing-section-shell rounded-[8px] border px-4 py-3 lg:-mt-5 lg:mb-10 lg:h-[80px] lg:px-5 lg:py-0"
+            className="marketing-section-shell animate-[fadeUp_0.3s_ease_both] rounded-[8px] border px-4 py-3 lg:-mt-5 lg:mb-10 lg:h-[80px] lg:px-5 lg:py-0"
             style={{
               backgroundColor: "oklab(0.969713 -0.000782371 0.0176754 / 0.5)",
               borderBottomColor: "rgb(244, 240, 225)",
@@ -148,7 +156,7 @@ export function OverviewDashboard({
                 <ProgressRing value={completionCount} max={3} />
                 <div className="space-y-0.5">
                   <h1 className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-[rgb(var(--marketing-foreground))] sm:text-[15px]">
-                    Complète ton profil pour être mis en relation
+                    Opportunités actives, invitations et soumissions
                   </h1>
                   <p className="marketing-section-muted text-[13px] font-light leading-tight sm:text-[14px]">
                     Termine les étapes clés pour que la plateforme puisse fonctionner correctement.
@@ -175,9 +183,8 @@ export function OverviewDashboard({
 
           </section>
 
-          <nav className="relative -mt-2">
+          <nav aria-label="Synchronisation des jobs" className="relative -mt-2">
             <div
-              aria-label="Synchronisation des jobs"
               className="scrollbar-hide flex flex-nowrap items-end gap-0 overflow-x-auto border-b border-[#f4f0e1] pb-0"
               role="tablist"
             >
@@ -204,8 +211,8 @@ export function OverviewDashboard({
           <section className="space-y-4">
             {activeTab === "opportunities" ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[14px] xl:grid-cols-3">
-                {sampleJobs.map((job) => (
-                  <JobCardView job={job} key={`${job.company}-${job.title}`} />
+                {sampleJobs.map((job, index) => (
+                  <JobCardView index={index} job={job} key={`${job.company}-${job.title}`} />
                 ))}
               </div>
             ) : (
@@ -228,7 +235,6 @@ const overviewCardTagClassName =
   "inline-flex items-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] px-2 py-0.5 text-[11px] font-medium text-[#6c6a61]";
 
 const overviewCardStyle: CSSProperties = {
-  animationDelay: "0s",
   animationDirection: "normal",
   animationDuration: "0.4s",
   animationFillMode: "both",
@@ -298,9 +304,9 @@ const overviewEmptyCardStyle: CSSProperties = {
   textAlign: "center",
 };
 
-function JobCardView({ job }: { job: JobCard }) {
+function JobCardView({ index, job }: { index: number; job: JobCard }) {
   return (
-    <article className={overviewCardBaseClassName} style={overviewCardStyle}>
+    <article className={overviewCardBaseClassName} style={{ ...overviewCardStyle, animationDelay: `${index * 90}ms` }}>
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d7d2ba] bg-[#ece7cf]">

@@ -1,11 +1,24 @@
 "use client";
 
-import type { ReactNode, TextareaHTMLAttributes } from "react";
+import * as React from "react";
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileText, RefreshCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  ChevronsUpDown,
+  FileText,
+  ImageUp,
+  Info,
+  LogOut,
+  RefreshCcw,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { z } from "zod";
 import { AnalysisNotReadyError, AnalysisSessionExpiredError } from "@/domain/analysis/analysis-errors";
 import type { CandidateAnalysisSummary } from "@/application/analysis/analysis-use-cases";
@@ -34,8 +47,19 @@ const remotePreferenceLabels: Record<RemotePreference, string> = {
   any: "Flexible",
 };
 
+const languageOptions = [
+  { label: "Français", value: "fr" },
+  { label: "English", value: "en" },
+  { label: "Deutsch", value: "de" },
+  { label: "Italiano", value: "it" },
+] as const;
+
 const profileFormSchema = z
   .object({
+    firstName: z.string().min(1, "Le prénom est requis"),
+    lastName: z.string().min(1, "Le nom est requis"),
+    username: z.string().min(1, "Le nom d'utilisateur est requis"),
+    language: z.enum(["fr", "en", "de", "it"]),
     currentTitle: z.string().max(255, "Le titre est trop long"),
     yearsOfExperience: z
       .string()
@@ -67,17 +91,11 @@ const profileFormSchema = z
   );
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
-type ProfileTab =
-  | "profile"
-  | "resume"
-  | "matching"
-  | "security"
-  | "communications"
-  | "availability"
-  | "legal"
-  | "activity";
-
 const emptyProfileFormValues: ProfileFormValues = {
+  firstName: "",
+  lastName: "",
+  username: "",
+  language: "fr",
   currentTitle: "",
   yearsOfExperience: "",
   skills: "",
@@ -88,16 +106,16 @@ const emptyProfileFormValues: ProfileFormValues = {
   bio: "",
 };
 
-const profileTabs: Array<{ id: ProfileTab; label: string }> = [
-  { id: "profile", label: "Profile" },
-  { id: "resume", label: "CV" },
-  { id: "matching", label: "Match profile" },
-  { id: "security", label: "Identity & Security" },
-  { id: "communications", label: "Communications" },
-  { id: "availability", label: "Availability" },
-  { id: "legal", label: "Legal" },
-  { id: "activity", label: "Activity" },
-];
+const profileTabItems = [
+  { href: "#profile", label: "Profil" },
+  { href: "#resume", label: "CV" },
+  { href: "#match-profile", label: "Correspondance" },
+  { href: "#identity-security", label: "Identité" },
+  { href: "#communications", label: "Communications" },
+  { href: "#availability", label: "Disponibilité" },
+  { href: "#legal", label: "Légal" },
+  { href: "#activity", label: "Activité" },
+] as const;
 
 export function CandidateProfilePage() {
   const servicesRef = useRef<ApplicationServices | null>(null);
@@ -141,30 +159,36 @@ export function CandidateProfilePage() {
 
 export function CandidateProfilePanel({
   candidateId,
-  candidateDisplayName = "Candidate Sovrum",
-  candidateEmail = "candidate@sovrum.ch",
+  candidateDisplayName,
+  candidateEmail,
   services,
 }: {
   candidateId: string;
-  candidateDisplayName?: string;
-  candidateEmail?: string;
+  candidateDisplayName: string;
+  candidateEmail: string;
   services: ApplicationServices;
 }) {
   const router = useRouter();
   const redirectToLogin = router.replace;
+  const [activeTab, setActiveTab] = useState<(typeof profileTabItems)[number]["href"]>("#profile");
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [analysisSummary, setAnalysisSummary] = useState<CandidateAnalysisSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
   const [isSaving, setIsSaving] = useState(false);
+  const [isLogoutLoading, setIsLogoutLoading] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
   const [lastUpload, setLastUpload] = useState<CandidateCvUploadResult | null>(null);
+  const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState("/avatar-test.jpg");
+  const [profilePictureFileName, setProfilePictureFileName] = useState<string | null>(null);
+  const [profilePictureError, setProfilePictureError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const profilePictureInputRef = useRef<HTMLInputElement | null>(null);
+  const profilePictureObjectUrlRef = useRef<string | null>(null);
 
   const {
     formState: { errors },
@@ -172,7 +196,9 @@ export function CandidateProfilePanel({
     clearErrors,
     register,
     reset,
+    setValue,
     setError,
+    watch,
   } = useForm<ProfileFormValues>({
     defaultValues: emptyProfileFormValues,
     mode: "onChange",
@@ -185,6 +211,10 @@ export function CandidateProfilePanel({
   const profileMissingItems = useMemo(() => getMissingProfileItems(profile), [profile]);
   const profileIsComplete = Boolean(profile?.isComplete && profileMissingItems.length === 0);
   const lastUpdatedSummary = profile ? new Date(profile.updatedAt).toLocaleString("fr-CH") : "Non disponible";
+  const profileLocationSummary = profile?.preferredLocations[0] ?? "Non renseignée";
+  const profileIdentitySummary = profileIsComplete ? "Verified" : "Pending";
+  const profileJoinedSummary = profile ? formatJoinedSummary(profile.createdAt) : "Non disponible";
+  const selectedLanguage = watch("language");
 
   useEffect(() => {
     let active = true;
@@ -199,7 +229,7 @@ export function CandidateProfilePanel({
 
         setProfile(nextProfile);
         setLastUpload(null);
-        reset(toFormValues(nextProfile));
+        reset(toFormValues(nextProfile, candidateDisplayName, candidateEmail));
       } catch (error) {
         if (!active) return;
 
@@ -221,7 +251,15 @@ export function CandidateProfilePanel({
     return () => {
       active = false;
     };
-  }, [candidateId, redirectToLogin, reset, services.profile]);
+  }, [candidateDisplayName, candidateEmail, candidateId, redirectToLogin, reset, services.profile]);
+
+  useEffect(() => {
+    return () => {
+      if (profilePictureObjectUrlRef.current) {
+        URL.revokeObjectURL(profilePictureObjectUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!profile) {
@@ -249,7 +287,7 @@ export function CandidateProfilePanel({
           return;
         }
 
-        setAnalysisError("Impossible de charger les signaux de matching pour le moment.");
+        setAnalysisError("Impossible de charger les signaux de correspondance pour le moment.");
       } finally {
         if (active) {
           setIsAnalysisLoading(false);
@@ -286,7 +324,7 @@ export function CandidateProfilePanel({
                   .getCandidateProfile(candidateId)
                   .then((nextProfile) => {
                     setProfile(nextProfile);
-                    reset(toFormValues(nextProfile));
+                    reset(toFormValues(nextProfile, candidateDisplayName, candidateEmail));
                     setIsLoading(false);
                   })
                   .catch((error) => {
@@ -307,567 +345,749 @@ export function CandidateProfilePanel({
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-8 pb-16">
-      <section className="rounded-[28px] border border-border bg-card px-6 py-6 sm:px-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-muted text-lg font-black text-foreground">
-              {getInitials(candidateDisplayName)}
-            </div>
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-[40px]">{candidateDisplayName}</h1>
-                <p className="text-sm text-muted-foreground sm:text-base">{candidateEmail}</p>
-              </div>
-              <p className="max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">
-                {profile?.currentTitle || "Titre du profil à compléter"}
-                {profile?.bio ? ` · ${profile.bio}` : " · Ajoute une bio concise pour aider le matching et les approvals."}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
-            <StatusChip label={profileIsComplete ? "Profil complet" : "Profil à compléter"} status={profileIsComplete ? "ready" : "attention"} />
-            <StatusChip label={hasCv ? "CV prêt" : "CV à ajouter"} status={hasCv ? "secured" : "attention"} />
-            <StatusChip
-              label={profile ? remotePreferenceLabels[profile.remotePreference] : "Préférence"}
-              status="secured"
-            />
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <StatLine label="Titre" value={profile?.currentTitle || "Non renseigné"} />
-          <StatLine
-            label="Expérience"
-            value={
-              profile
-                ? profile.yearsOfExperience === null
-                  ? "Non renseignée"
-                  : `${profile.yearsOfExperience} ans`
-                : "Non renseignée"
-            }
-          />
-          <StatLine label="Salaire" value={salarySummary} />
-          <StatLine label="CV" value={hasCv ? "Lié au backend" : "À importer"} />
-          <StatLine label="Mise à jour" value={lastUpdatedSummary} />
-        </div>
-      </section>
-
-      <div className="border-b border-border">
-        <div className="flex gap-6 overflow-x-auto">
-          {profileTabs.map((tab) => (
-            <ProfileTabButton
-              active={activeTab === tab.id}
-              key={tab.id}
-              label={tab.label}
-              onClick={() => setActiveTab(tab.id)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {activeTab === "profile" ? (
-        <form
-          id="candidate-profile-form"
-          className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]"
-          onSubmit={handleSubmit(async (values) => {
-            if (!profile) return;
-
-            setIsSaving(true);
-            clearErrors("root.server");
-
-            try {
-              const updated = await services.profile.updateCandidateProfile(
-                candidateId,
-                toProfileInput(values, profile.cvUrl),
-              );
-              setProfile(updated);
-              reset(toFormValues(updated));
-              showToast("success", "Profil candidat mis à jour");
-            } catch (error) {
-              if (error instanceof ProfileSessionExpiredError) {
-                redirectToLogin("/login?reason=session_expired");
-                return;
-              }
-
-              setError("root.server", {
-                message: toProfileMessage(error),
-                type: "server",
-              });
-            } finally {
-              setIsSaving(false);
-            }
-          })}
-        >
-          <div className="space-y-6">
-            <ProfileSection
-              description="Titre, expérience et résumé public du profil."
-              title="Informations principales"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  autoComplete="organization-title"
-                  error={errors.currentTitle?.message}
-                  label="Titre actuel"
-                  placeholder="Senior Product Manager AI"
-                  {...register("currentTitle")}
-                />
-                <Input
-                  inputMode="numeric"
-                  error={errors.yearsOfExperience?.message}
-                  label="Années d’expérience"
-                  placeholder="8"
-                  {...register("yearsOfExperience")}
-                />
-              </div>
-            </ProfileSection>
-
-            <ProfileSection
-              description="Positionnement, sujets forts et contexte de travail."
-              title="Bio"
-            >
-              <TextareaField
-                error={errors.bio?.message}
-                label="Bio"
-                placeholder="Décris ton positionnement, tes sujets forts et le type d’équipe que tu rejoins."
-                rows={7}
-                {...register("bio")}
+    <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
+      <div className="space-y-0">
+        <section className="pt-2 sm:pt-4">
+          <div className="flex items-start gap-2.5 sm:gap-3.5">
+            <span className="relative flex overflow-hidden size-11 shrink-0 rounded-xl sm:size-14">
+              <Image
+                alt={candidateDisplayName}
+                className="aspect-square h-full w-full object-cover rounded-xl"
+                height={56}
+                src="/avatar-test.jpg"
+                width={56}
               />
-            </ProfileSection>
+            </span>
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  if (profile) {
-                    reset(toFormValues(profile));
-                  } else {
-                    reset(emptyProfileFormValues);
-                  }
-                }}
-                type="button"
-              >
-                Annuler
-              </Button>
-              <Button loading={isSaving} type="submit">
-                Enregistrer le profil
-              </Button>
+            <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="truncate text-xl leading-none font-semibold tracking-tight text-foreground sm:text-[40px]">
+                  {candidateDisplayName}
+                </h2>
+                <p className="truncate text-sm text-muted-foreground">{candidateEmail}</p>
+              </div>
+              {/*<span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-blue-500 px-1.5 py-0.5 text-[11px] font-light text-white sm:px-2 sm:py-1 sm:text-[12px]">*/}
+              {/*  <Image alt="Terac" aria-hidden="true" className="sm:hidden" height={12} src="/brand/logo.svg" width={12} />*/}
+              {/*  <Image alt="Terac" aria-hidden="true" className="hidden sm:block" height={13} src="/brand/logo.svg" width={13} />*/}
+              {/*  Expert*/}
+              {/*</span>*/}
             </div>
-
-            {rootError ? <InlineError>{rootError}</InlineError> : null}
           </div>
 
-          <aside className="space-y-6 border-t border-[#efe8d3] pt-6 xl:border-t-0 xl:border-l xl:pl-6 xl:pt-0">
-            <ProfileSection description="Ce qu’il manque encore avant un matching propre." title="Onboarding">
-              <div className="space-y-3">
-                {getOnboardingNotes(profile).map((note) => (
-                  <KeyValueRow key={note.label} label={note.label} value={note.value} />
-                ))}
+          <div className="scrollbar-hide mt-3 flex flex-nowrap items-stretch overflow-x-auto pt-1 sm:mt-3">
+            <div className="shrink-0 pr-3 sm:pr-6">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                Location
               </div>
-            </ProfileSection>
-
-            <ProfileSection description="État du profil côté backend." title="Snapshot">
-              <div className="space-y-3">
-                <KeyValueRow label="CV" value={hasCv ? "Synchronisé" : "Non lié"} />
-                <KeyValueRow label="Remote" value={profile ? remotePreferenceLabels[profile.remotePreference] : "—"} />
-                <KeyValueRow label="Localisations" value={profile?.preferredLocations.join(", ") || "—"} />
+              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">
+                {profileLocationSummary}
+                <span aria-hidden="true" data-testid="circle-country-flag" className="flex size-[14px] items-center justify-center text-[14px] leading-none">
+                  🇨🇭
+                </span>
               </div>
-            </ProfileSection>
-          </aside>
-        </form>
-      ) : null}
-
-      {activeTab === "resume" ? (
-        <section className="space-y-6">
-          <ProfileSection
-            description="Upload, remplacement et suppression du CV."
-            title="Resume"
-            actions={<StatusChip label={hasCv ? "Uploaded" : "Not uploaded"} status={hasCv ? "secured" : "attention"} />}
-          >
-            <div className="space-y-4">
-              {profile?.cvUrl ? (
-                <div className="space-y-4">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f0ede1] text-[#1f1f1f]">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-semibold text-[#1f1f1f]">CV lié au profil</p>
-                        <a
-                          className="block truncate text-sm text-[#2454ff] underline-offset-4 hover:underline"
-                          href={profile.cvUrl}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          {profile.cvUrl}
-                        </a>
-                        <p className="text-xs text-[#5b5b5b]">
-                          Dernier envoi: {lastUpload ? formatFileSummary(lastUpload) : "Disponible via le backend"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
-                        <Upload className="h-4 w-4" />
-                        Remplacer
-                      </Button>
-                      <Button
-                        disabled={!profile?.cvUrl}
-                        loading={isDeletingCv}
-                        onClick={async () => {
-                          if (!profile?.cvUrl) return;
-
-                          setIsDeletingCv(true);
-                          try {
-                            await services.profile.deleteCandidateCv(candidateId);
-                            setProfile((current) => (current ? { ...current, cvUrl: null } : current));
-                            setLastUpload(null);
-                            showToast("success", "CV supprimé");
-                          } catch (error) {
-                            if (error instanceof ProfileSessionExpiredError) {
-                              redirectToLogin("/login?reason=session_expired");
-                              return;
-                            }
-
-                            showToast("error", toProfileMessage(error));
-                          } finally {
-                            setIsDeletingCv(false);
-                          }
-                        }}
-                        variant="secondary"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Supprimer
-                      </Button>
-                    </div>
-                  </div>
+            </div>
+            <div className="bg-border w-px shrink-0 self-stretch" />
+            <div className="shrink-0 px-3 sm:px-6">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                Joined
+              </div>
+              <div className="whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">
+                {profileJoinedSummary}
+              </div>
+            </div>
+            <div className="bg-border w-px shrink-0 self-stretch" />
+            <div className="shrink-0 px-3 sm:px-6">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                Identity
+              </div>
+              <div className="flex items-center gap-1.5">
+                <svg width="18" height="14" viewBox="0 0 24 18" fill="none" aria-hidden="true">
+                  <defs>
+                    <clipPath id="_r_a_">
+                      <circle cx="5.5" cy="6" r="2.6" />
+                    </clipPath>
+                  </defs>
+                  <rect x="0.65" y="0.65" width="22.7" height="16.7" rx="2.5" fill="none" className="stroke-emerald-600" strokeWidth="1" />
+                  <g clipPath="url(#_r_a_)" className="fill-emerald-600">
+                    <circle cx="5.5" cy="4.9" r="1.05" />
+                    <ellipse cx="5.5" cy="8.8" rx="2.15" ry="2.2" />
+                  </g>
+                  <rect x="10" y="4" width="10" height="1" rx="0.4" className="fill-emerald-600" />
+                  <rect x="10" y="6" width="7.5" height="0.8" rx="0.4" className="fill-emerald-600/50" />
+                  <g className="fill-emerald-600">
+                    <rect x="2.8" y="11" width="0.6" height="4" />
+                    <rect x="3.8" y="11" width="0.4" height="4" />
+                    <rect x="4.6" y="11" width="0.8" height="4" />
+                    <rect x="5.8" y="11" width="0.4" height="4" />
+                    <rect x="6.6" y="11" width="0.6" height="4" />
+                    <rect x="7.6" y="11" width="0.4" height="4" />
+                    <rect x="8.4" y="11" width="1" height="4" />
+                    <rect x="9.8" y="11" width="0.4" height="4" />
+                    <rect x="10.6" y="11" width="0.6" height="4" />
+                    <rect x="11.6" y="11" width="0.8" height="4" />
+                    <rect x="12.8" y="11" width="0.4" height="4" />
+                    <rect x="13.6" y="11" width="0.6" height="4" />
+                    <rect x="14.6" y="11" width="0.8" height="4" />
+                    <rect x="15.8" y="11" width="0.4" height="4" />
+                    <rect x="16.6" y="11" width="0.6" height="4" />
+                    <rect x="17.6" y="11" width="1" height="4" />
+                    <rect x="19" y="11" width="0.4" height="4" />
+                    <rect x="19.8" y="11" width="0.6" height="4" />
+                    <rect x="20.8" y="11" width="0.4" height="4" />
+                  </g>
+                </svg>
+                <span className="whitespace-nowrap text-xs font-medium text-emerald-600 sm:text-[13px]">
+                  {profileIdentitySummary}
+                </span>
+              </div>
+            </div>
+            <div className="bg-border w-px shrink-0 self-stretch" />
+            <div className="shrink-0 px-3 sm:px-6">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                2FA
+              </div>
+              <Link className="group/2fa flex items-center gap-1.5" href="/me/settings/identity#2fa">
+                <span className="text-muted-foreground/40 group-hover/2fa:text-muted-foreground/60 transition-colors">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                    <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M5.5 7V5C5.5 3.62 6.62 2.5 8 2.5C9.38 2.5 10.5 3.62 10.5 5V7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                    <circle cx="8" cy="10.5" r="1" fill="currentColor" />
+                  </svg>
+                </span>
+                <span className="text-muted-foreground/50 group-hover/2fa:text-muted-foreground decoration-muted-foreground/20 group-hover/2fa:decoration-muted-foreground/40 text-xs font-normal whitespace-nowrap underline decoration-dashed underline-offset-2 transition-colors sm:text-[13px]">
+                  Disabled
+                </span>
+              </Link>
+            </div>
+            <div className="bg-border w-px shrink-0 self-stretch" />
+            <div className="shrink-0 pl-3 sm:pl-6">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                Accounts
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+                  data-state="closed"
+                  data-slot="tooltip-trigger"
+                  style={{ marginLeft: 0, zIndex: 3 }}
+                >
+                  <span className="text-[10px] font-semibold">GH</span>
                 </div>
-              ) : (
-                <div className="space-y-4 rounded-[18px] border border-dashed border-[#e5dcc1] bg-[#fffdf7] px-4 py-6">
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#1f1f1f]">Aucun CV n’est encore lié à ce profil.</p>
-                    <p className="text-sm leading-6 text-[#5b5b5b]">
-                      Dépose un PDF, DOC ou DOCX. Le fichier est envoyé au backend puis réattaché au profil candidat.
-                    </p>
-                  </div>
-                  <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
-                    <Upload className="h-4 w-4" />
-                    Ajouter un CV
-                  </Button>
+                <div
+                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+                  data-state="closed"
+                  data-slot="tooltip-trigger"
+                  style={{ marginLeft: -6, zIndex: 2 }}
+                >
+                  <span className="text-[10px] font-semibold">G</span>
                 </div>
-              )}
+                <div
+                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+                  data-state="closed"
+                  data-slot="tooltip-trigger"
+                  style={{ marginLeft: -6, zIndex: 1 }}
+                >
+                  <span className="text-[10px] font-semibold text-[#0077B5]">in</span>
+                </div>
+                <Link
+                  className="text-muted-foreground/50 hover:text-muted-foreground hover:border-muted-foreground/30 relative flex size-8 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-dashed transition-colors"
+                  data-state="closed"
+                  data-slot="tooltip-trigger"
+                  href="/me/settings/identity"
+                  style={{ marginLeft: -6, zIndex: 0 }}
+                >
+                  <span className="text-[12px] leading-none">+</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
 
-              <label className="sr-only" htmlFor="candidate-cv-upload">
-                Téléverser un CV
-              </label>
-              <input
-                accept=".pdf,.doc,.docx"
-                className="sr-only"
-                id="candidate-cv-upload"
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
+        <div className="border-border mt-2 flex items-end border-b">
+          <nav aria-label="Profile tabs" className="scrollbar-hide relative flex-1 overflow-x-auto">
+            <div className="relative flex flex-nowrap items-center gap-[6px] pb-0.5" role="tablist">
+              {profileTabItems.map((item) => {
+                const active = activeTab === item.href;
 
-                  if (!file) return;
+                return (
+                  <button
+                    aria-selected={active}
+                    className={[
+                      "flex h-[46px] shrink-0 items-center px-3 text-sm leading-5 whitespace-nowrap transition-colors duration-300",
+                      active ? "text-foreground font-medium" : "text-muted-foreground font-normal hover:text-foreground",
+                    ].join(" ")}
+                    key={item.label}
+                    role="tab"
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.href);
+                      document.getElementById(item.href.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </div>
 
-                  setIsUploadingCv(true);
+        <div className="pb-12 pt-6">
+          <div className="space-y-0">
+            <section id="profile" className="scroll-mt-24">
+              <h2 className="mb-1 text-xl font-semibold tracking-tight">Informations de profil</h2>
+              <p className="mb-8 text-sm text-muted-foreground">Gérez vos informations personnelles et publiques.</p>
+
+              <form
+                className="space-y-8"
+                id="candidate-profile-form"
+                onSubmit={handleSubmit(async (values) => {
+                  if (!profile) return;
+
+                  setIsSaving(true);
+                  clearErrors("root.server");
+
                   try {
-                    const data = new Uint8Array(await file.arrayBuffer());
-                    const uploadResult = await services.profile.uploadCandidateCv(candidateId, {
-                      filename: file.name,
-                      contentType: file.type || "application/octet-stream",
-                      data,
-                    });
-
-                    const baseProfile = profile ?? (await services.profile.getCandidateProfile(candidateId));
-                    const syncedProfile = await services.profile.updateCandidateProfile(
+                    const updated = await services.profile.updateCandidateProfile(
                       candidateId,
-                      toProfileInput(toFormValues(baseProfile), uploadResult.url),
+                      toProfileInput(values, profile.cvUrl),
                     );
-
-                    setProfile(syncedProfile);
-                    reset(toFormValues(syncedProfile));
-                    setLastUpload(uploadResult);
-                    showToast("success", "CV envoyé et lié au profil");
+                    setProfile(updated);
+                    reset(toFormValues(updated, candidateDisplayName, candidateEmail));
+                    showToast("success", "Profil candidat mis à jour");
                   } catch (error) {
                     if (error instanceof ProfileSessionExpiredError) {
                       redirectToLogin("/login?reason=session_expired");
                       return;
                     }
 
-                    showToast("error", toProfileMessage(error));
+                    setError("root.server", {
+                      message: toProfileMessage(error),
+                      type: "server",
+                    });
                   } finally {
-                    setIsUploadingCv(false);
+                    setIsSaving(false);
                   }
-                }}
-                ref={(node) => {
-                  fileInputRef.current = node;
-                }}
-                type="file"
-              />
-            </div>
-          </ProfileSection>
-        </section>
-      ) : null}
-
-      {activeTab === "matching" ? (
-        <section className="space-y-8">
-          <ProfileSection
-            description="Le backend calcule le signal de matching dès que le profil est complet."
-            title="Signaux de matching"
-            actions={
-              <Button loading={isIndexing} onClick={() => void indexProfile()} size="sm" variant="secondary">
-                <Sparkles className="h-4 w-4" />
-                Réindexer
-              </Button>
-            }
-          >
-            {analysisSummary?.latestAnalysis ? (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-[#1f1f1f]">Dernière analyse</p>
-                  <StatusChip
-                    label={
-                      analysisSummary.latestAnalysis.status === "completed" ? "Analyse complète" : "Analyse en cours"
-                    }
-                    status={analysisSummary.latestAnalysis.status === "completed" ? "ready" : "attention"}
+                })}
+              >
+                <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <InputWithHint
+                    autoComplete="given-name"
+                    className="h-9"
+                    error={errors.firstName?.message}
+                    hint="Your legal first name as it appears on official documents"
+                    label="First Name"
+                    placeholder="Enter your first name"
+                    {...register("firstName")}
+                  />
+                  <InputWithHint
+                    autoComplete="family-name"
+                    className="h-9"
+                    error={errors.lastName?.message}
+                    hint="Your legal last name as it appears on official documents"
+                    label="Last Name"
+                    placeholder="Enter your last name"
+                    {...register("lastName")}
                   />
                 </div>
-                {analysisSummary.latestAnalysis.matchScore ? (
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <MetricRow label="Score global" value={toPercent(analysisSummary.latestAnalysis.matchScore.overall)} />
-                    <MetricRow
-                      label="Compétences"
-                      value={toPercent(analysisSummary.latestAnalysis.matchScore.skillsScore)}
-                    />
-                    <MetricRow
-                      label="Expérience"
-                      value={toPercent(analysisSummary.latestAnalysis.matchScore.experienceScore)}
-                    />
-                    <MetricRow
-                      label="Localisation"
-                      value={toPercent(analysisSummary.latestAnalysis.matchScore.locationScore)}
-                    />
+
+                <div className="mb-6">
+                  <Input
+                    autoComplete="username"
+                    error={errors.username?.message}
+                    label="Username"
+                    placeholder="Enter your username"
+                    {...register("username")}
+                  />
+                  <p className="text-muted-foreground/70 mt-1 text-xs">
+                    Your public profile URL: terac.com/u/{(profile?.userId ?? candidateEmail.split("@")[0]).replace(/[^a-zA-Z0-9-]/g, "-")}
+                  </p>
+                </div>
+
+                <div className="mb-6">
+                  <LanguageCombobox
+                    error={errors.language?.message}
+                    label="Interview Language"
+                    value={selectedLanguage}
+                    onChange={(nextValue) => {
+                      setValue("language", nextValue, { shouldDirty: true, shouldValidate: true });
+                    }}
+                  />
+                </div>
+
+                <div className="flex justify-end pt-4">
+                  <Button loading={isSaving} type="submit">
+                    Save Changes
+                  </Button>
+                </div>
+                {rootError ? <InlineError>{rootError}</InlineError> : null}
+
+                <ProfileSection description="Update your profile picture" title="Profile Picture">
+                  <div className="grid gap-4 lg:grid-cols-[auto,minmax(0,1fr)] lg:items-center">
+                    <div className="flex items-center gap-4">
+                      <span className="relative flex size-20 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border">
+                        <Image
+                          alt={`${candidateDisplayName} avatar`}
+                          className="h-full w-full object-cover"
+                          height={80}
+                          unoptimized
+                          src={profilePicturePreviewUrl}
+                          width={80}
+                        />
+                      </span>
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold text-foreground">{candidateDisplayName}</p>
+                        <p className="text-sm text-muted-foreground">{candidateEmail}</p>
+                        {profilePictureFileName ? (
+                          <p className="text-xs text-muted-foreground">{profilePictureFileName}</p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <input
+                        accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif"
+                        className="sr-only"
+                        id="profile-picture-upload"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+
+                          if (!file) return;
+
+                          const acceptedTypes = ["image/jpeg", "image/png", "image/gif"];
+                          if (!acceptedTypes.includes(file.type) || file.size > 10 * 1024 * 1024) {
+                            setProfilePictureError("JPG, PNG, or GIF (max 10MB)");
+                            return;
+                          }
+
+                          if (profilePictureObjectUrlRef.current) {
+                            URL.revokeObjectURL(profilePictureObjectUrlRef.current);
+                          }
+
+                          const nextPreview = URL.createObjectURL(file);
+                          profilePictureObjectUrlRef.current = nextPreview;
+                          setProfilePicturePreviewUrl(nextPreview);
+                          setProfilePictureFileName(file.name);
+                          setProfilePictureError(null);
+                        }}
+                        ref={profilePictureInputRef}
+                        type="file"
+                      />
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Button
+                          onClick={() => profilePictureInputRef.current?.click()}
+                          type="button"
+                          variant="secondary"
+                        >
+                          <ImageUp className="h-4 w-4" />
+                          Upload new picture
+                        </Button>
+                        <p className="text-sm text-muted-foreground">JPG, PNG, or GIF (max 10MB)</p>
+                      </div>
+                      {profilePictureError ? <InlineError>{profilePictureError}</InlineError> : null}
+                    </div>
+                  </div>
+                </ProfileSection>
+
+                <ProfileSection
+                  id="resume"
+                  description="Upload your resume to help researchers match you to relevant opportunities"
+                  title="Resume"
+                >
+                  <div className="rounded-xl border border-border p-3.5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="relative shrink-0">
+                          <span className="bg-muted flex size-[38px] items-center justify-center rounded-lg">
+                            <FileText className="size-5 text-muted-foreground" />
+                          </span>
+                          <span className="absolute -right-[3px] -bottom-[3px] flex size-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white">
+                            <svg
+                              aria-hidden="true"
+                              className="size-2.5"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M20 6 9 17l-5-5" />
+                            </svg>
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold">
+                            {profile?.cvUrl ? profile.cvUrl.split("/").pop() ?? "CV" : "No resume uploaded"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {profile?.cvUrl ? "Uploaded successfully" : "Not uploaded yet"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
+                          <Upload className="size-4" />
+                          Replace
+                        </Button>
+                        <Button
+                          disabled={!profile?.cvUrl}
+                          loading={isDeletingCv}
+                          onClick={async () => {
+                            if (!profile?.cvUrl) return;
+
+                            setIsDeletingCv(true);
+                            try {
+                              await services.profile.deleteCandidateCv(candidateId);
+                              setProfile((current) => (current ? { ...current, cvUrl: null } : current));
+                              setLastUpload(null);
+                              showToast("success", "CV supprimé");
+                            } catch (error) {
+                              if (error instanceof ProfileSessionExpiredError) {
+                                redirectToLogin("/login?reason=session_expired");
+                                return;
+                              }
+
+                              showToast("error", toProfileMessage(error));
+                            } finally {
+                              setIsDeletingCv(false);
+                            }
+                          }}
+                          variant="secondary"
+                        >
+                          <Trash2 className="size-4" />
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <label className="sr-only" htmlFor="candidate-cv-upload">
+                    Téléverser un CV
+                  </label>
+                  <input
+                    accept=".pdf,.doc,.docx"
+                    className="sr-only"
+                    id="candidate-cv-upload"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+
+                      if (!file) return;
+
+                      setIsUploadingCv(true);
+                      try {
+                        const data = new Uint8Array(await file.arrayBuffer());
+                        const uploadResult = await services.profile.uploadCandidateCv(candidateId, {
+                          filename: file.name,
+                          contentType: file.type || "application/octet-stream",
+                          data,
+                        });
+
+                        const baseProfile = profile ?? (await services.profile.getCandidateProfile(candidateId));
+                        const syncedProfile = await services.profile.updateCandidateProfile(
+                          candidateId,
+                          toProfileInput(toFormValues(baseProfile, candidateDisplayName, candidateEmail), uploadResult.url),
+                        );
+
+                        setProfile(syncedProfile);
+                        reset(toFormValues(syncedProfile, candidateDisplayName, candidateEmail));
+                        setLastUpload(uploadResult);
+                        showToast("success", "CV envoyé et lié au profil");
+                      } catch (error) {
+                        if (error instanceof ProfileSessionExpiredError) {
+                          redirectToLogin("/login?reason=session_expired");
+                          return;
+                        }
+
+                        showToast("error", toProfileMessage(error));
+                      } finally {
+                        setIsUploadingCv(false);
+                      }
+                    }}
+                    ref={(node) => {
+                      fileInputRef.current = node;
+                    }}
+                    type="file"
+                  />
+                </ProfileSection>
+
+                <ProfileSection description="Logout" title="Déconnexion">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      Cette action ferme votre session sur ce navigateur.
+                    </p>
+                    <Button
+                      loading={isLogoutLoading}
+                      onClick={async () => {
+                        setIsLogoutLoading(true);
+                        try {
+                          await services.auth.logout();
+                          redirectToLogin("/login");
+                        } catch (error) {
+                          showToast("error", toProfileMessage(error));
+                        } finally {
+                          setIsLogoutLoading(false);
+                        }
+                      }}
+                      variant="secondary"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Se déconnecter
+                    </Button>
+                  </div>
+                </ProfileSection>
+              </form>
+            </section>
+
+            <section id="match-profile" className="space-y-8 scroll-mt-24">
+              <ProfileSection
+                description="Le backend calcule le signal de correspondance dès que le profil est complet."
+                title="Profil de correspondance"
+                actions={
+                  <Button loading={isIndexing} onClick={() => void indexProfile()} size="sm" variant="secondary">
+                    <Sparkles className="h-4 w-4" />
+                    Réindexer
+                  </Button>
+                }
+              >
+                {analysisSummary?.latestAnalysis ? (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-[#1f1f1f]">Dernière analyse</p>
+                      <StatusChip
+                        label={
+                          analysisSummary.latestAnalysis.status === "completed" ? "Analyse complète" : "Analyse en cours"
+                        }
+                        status={analysisSummary.latestAnalysis.status === "completed" ? "ready" : "attention"}
+                      />
+                    </div>
+                    {analysisSummary.latestAnalysis.matchScore ? (
+                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <MetricRow label="Score global" value={toPercent(analysisSummary.latestAnalysis.matchScore.overall)} />
+                        <MetricRow
+                          label="Compétences"
+                          value={toPercent(analysisSummary.latestAnalysis.matchScore.skillsScore)}
+                        />
+                        <MetricRow
+                          label="Expérience"
+                          value={toPercent(analysisSummary.latestAnalysis.matchScore.experienceScore)}
+                        />
+                        <MetricRow
+                          label="Localisation"
+                          value={toPercent(analysisSummary.latestAnalysis.matchScore.locationScore)}
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-sm leading-6 text-[#5b5b5b]">Aucun score détaillé pour cette analyse.</p>
+                    )}
+                    <p className="max-w-3xl text-sm leading-6 text-[#5b5b5b]">
+                      {analysisSummary.latestAnalysis.matchScore?.explanation ||
+                        "Le backend prépare encore le signal de correspondance."}
+                    </p>
                   </div>
                 ) : (
-                  <p className="text-sm leading-6 text-[#5b5b5b]">Aucun score détaillé pour cette analyse.</p>
+                  <div className="space-y-3">
+                    <p className="text-sm leading-6 text-[#5b5b5b]">
+                      {isAnalysisLoading
+                        ? "Chargement des signaux de correspondance..."
+                        : "Aucune analyse n’est encore disponible pour ce profil."}
+                    </p>
+                    {analysisError ? <InlineError>{analysisError}</InlineError> : null}
+                  </div>
                 )}
-                <p className="max-w-3xl text-sm leading-6 text-[#5b5b5b]">
-                  {analysisSummary.latestAnalysis.matchScore?.explanation ||
-                    "Le backend prépare encore le signal de matching."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-sm leading-6 text-[#5b5b5b]">
-                  {isAnalysisLoading
-                    ? "Chargement des signaux de matching..."
-                    : "Aucune analyse n’est encore disponible pour ce profil."}
-                </p>
-                {analysisError ? <InlineError>{analysisError}</InlineError> : null}
-              </div>
-            )}
-          </ProfileSection>
+              </ProfileSection>
 
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_1fr]">
-            <ProfileSection description="Compétences visibles dans le matching." title="Compétences">
-              <div className="flex flex-wrap gap-2">
-                {profile?.skills.length ? (
-                  profile.skills.map((skill) => (
-                    <Badge key={skill} tone="blue">
-                      {skill}
-                    </Badge>
-                  ))
-                ) : (
-                  <p className="text-sm leading-6 text-[#5b5b5b]">Aucune compétence renseignée.</p>
-                )}
-              </div>
-            </ProfileSection>
+              <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_1fr]">
+                <ProfileSection description="Compétences visibles dans la correspondance." title="Compétences">
+                  <div className="flex flex-wrap gap-2">
+                    {profile?.skills.length ? (
+                      profile.skills.map((skill) => (
+                        <Badge key={skill} tone="blue">
+                          {skill}
+                        </Badge>
+                      ))
+                    ) : (
+                      <p className="text-sm leading-6 text-[#5b5b5b]">Aucune compétence renseignée.</p>
+                    )}
+                  </div>
+                </ProfileSection>
 
-            <ProfileSection
-              description="Jobs calculés par le moteur de matching."
-              title="Jobs suggérés"
-            >
-              <div className="space-y-3">
-                {analysisSummary?.jobMatches.length ? (
-                  analysisSummary.jobMatches.map((match, index) => (
-                    <SuggestionRow
-                      key={match.id}
-                      score={toPercent(match.similarityScore)}
-                      subtitle={[
-                        getMatchCompany(match),
-                        getMatchLocation(match),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      title={getMatchTitle(match) || `Suggestion ${index + 1}`}
-                    />
-                  ))
-                ) : (
+                <ProfileSection description="Jobs calculés par le moteur de correspondance." title="Jobs suggérés">
+                  <div className="space-y-3">
+                    {analysisSummary?.jobMatches.length ? (
+                      analysisSummary.jobMatches.map((match, index) => (
+                        <SuggestionRow
+                          key={match.id}
+                          score={toPercent(match.similarityScore)}
+                          subtitle={[getMatchCompany(match), getMatchLocation(match)].filter(Boolean).join(" · ")}
+                          title={getMatchTitle(match) || `Suggestion ${index + 1}`}
+                        />
+                      ))
+                    ) : (
+                      <p className="text-sm leading-6 text-[#5b5b5b]">
+                        {analysisSummary?.isIndexed
+                          ? "Aucune suggestion n’est encore calculée."
+                          : "Indexe le profil pour faire apparaître les suggestions d’offres."}
+                      </p>
+                    )}
+                  </div>
+                </ProfileSection>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <Button onClick={() => void refreshAnalysisSummary()} variant="secondary">
+                  <RefreshCcw className="h-4 w-4" />
+                  Actualiser
+                </Button>
+                {!analysisSummary?.isIndexed ? (
+                  <Button loading={isIndexing} onClick={() => void indexProfile()} type="button">
+                    <Sparkles className="h-4 w-4" />
+                    Indexer le profil
+                  </Button>
+                ) : null}
+              </div>
+            </section>
+
+            <hr className="border-border my-10" />
+
+            <section id="identity-security" className="space-y-6 scroll-mt-24">
+              <ProfileSection description="Ce que la plateforme sait et protège." title="Identité et sécurité">
+                <div className="space-y-3">
+                  <KeyValueRow label="Session" value="Active" />
+                  <KeyValueRow label="Email" value={candidateEmail} />
+                  <KeyValueRow label="Protection" value="Les données transitent par le backend Sovrum" />
+                  <KeyValueRow label="CV" value={hasCv ? "Lié au profil candidat" : "Pas encore téléversé"} />
+                </div>
+              </ProfileSection>
+
+              <div className="grid gap-8 lg:grid-cols-2">
+                <ProfileSection description="Contrôle d’accès et confidentialité." title="Liste de sécurité">
+                  <div className="space-y-3">
+                    <ChecklistRow label="Compte actif" value="Prêt" />
+                    <ChecklistRow label="Données backend" value="Sécurisées" />
+                    <ChecklistRow label="CV synchronisé" value={hasCv ? "Oui" : "En attente"} />
+                    <ChecklistRow label="Approbation utilisateur" value="Requise" />
+                  </div>
+                </ProfileSection>
+
+                <ProfileSection description="Le cadre produit actuel." title="Notes">
                   <p className="text-sm leading-6 text-[#5b5b5b]">
-                    {analysisSummary?.isIndexed
-                      ? "Aucune suggestion n’est encore calculée."
-                      : "Indexe le profil pour faire apparaître les suggestions de jobs."}
+                    Sovrum évite les actions automatiques non validées. Les flux sensibles restent côté backend, avec
+                    approbation utilisateur quand nécessaire.
                   </p>
-                )}
+                </ProfileSection>
               </div>
-            </ProfileSection>
-          </div>
+            </section>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <Button onClick={() => void refreshAnalysisSummary()} variant="secondary">
-              <RefreshCcw className="h-4 w-4" />
-              Actualiser
-            </Button>
-            {!analysisSummary?.isIndexed ? (
-              <Button loading={isIndexing} onClick={() => void indexProfile()} type="button">
-                <Sparkles className="h-4 w-4" />
-                Indexer le profil
-              </Button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+            <hr className="border-border my-10" />
 
-      {activeTab === "security" ? (
-        <section className="space-y-6">
-          <ProfileSection description="Ce que la plateforme sait et protège." title="Identity & Security">
-            <div className="space-y-3">
-              <KeyValueRow label="Session" value="Active" />
-              <KeyValueRow label="Email" value={candidateEmail} />
-              <KeyValueRow label="Protection" value="Data flows through Sovrum backend" />
-              <KeyValueRow label="CV" value={hasCv ? "Linked to candidate profile" : "Not uploaded yet"} />
-            </div>
-          </ProfileSection>
+            <section id="communications" className="space-y-6 scroll-mt-24">
+              <ProfileSection description="Canaux visibles pour le candidat." title="Communications">
+                <div className="space-y-3">
+                  <KeyValueRow label="Email principal" value={candidateEmail} />
+                  <KeyValueRow label="Notifications" value="Gérées par le backend" />
+                  <KeyValueRow label="Alertes SearchAgent" value="Approuvées par l’utilisateur" />
+                  <KeyValueRow label="Support" value="Boîte de réception Sovrum" />
+                </div>
+              </ProfileSection>
 
-          <div className="grid gap-8 lg:grid-cols-2">
-            <ProfileSection description="Contrôle d’accès et confidentialité." title="Security checklist">
-              <div className="space-y-3">
-                <ChecklistRow label="Compte actif" value="Ready" />
-                <ChecklistRow label="Données backend" value="Secured" />
-                <ChecklistRow label="CV synchronisé" value={hasCv ? "Yes" : "Pending"} />
-                <ChecklistRow label="User approval" value="Required" />
-              </div>
-            </ProfileSection>
-
-            <ProfileSection description="Le cadre produit actuel." title="Notes">
-              <p className="text-sm leading-6 text-[#5b5b5b]">
-                Sovrum évite les actions automatiques non validées. Les flux sensibles restent côté backend, avec
-                approbation utilisateur quand nécessaire.
-              </p>
-            </ProfileSection>
-          </div>
-        </section>
-      ) : null}
-
-      {activeTab === "communications" ? (
-        <section className="space-y-6">
-          <ProfileSection description="Canaux visibles pour le candidat." title="Communications">
-            <div className="space-y-3">
-              <KeyValueRow label="Email principal" value={candidateEmail} />
-              <KeyValueRow label="Notifications" value="Backend managed" />
-              <KeyValueRow label="Alertes SearchAgent" value="User approved" />
-              <KeyValueRow label="Support" value="Sovrum inbox" />
-            </div>
-          </ProfileSection>
-
-          <ProfileSection description="Ce que l’utilisateur voit." title="Messaging">
-            <p className="text-sm leading-6 text-[#5b5b5b]">
-              Cette zone reste légère et lisible. Le but est de confirmer où arrivent les notifications, pas de
-              multiplier les widgets.
-            </p>
-          </ProfileSection>
-        </section>
-      ) : null}
-
-      {activeTab === "availability" ? (
-        <section className="space-y-6">
-          <ProfileSection description="Disponibilité et contexte de recherche." title="Availability">
-            <div className="space-y-3">
-              <KeyValueRow label="Préférence" value={profile ? remotePreferenceLabels[profile.remotePreference] : "—"} />
-              <KeyValueRow label="Localisations" value={profile?.preferredLocations.join(", ") || "—"} />
-              <KeyValueRow label="Salaire" value={salarySummary} />
-              <KeyValueRow label="À jour" value={profile?.updatedAt ? lastUpdatedSummary : "—"} />
-            </div>
-          </ProfileSection>
-
-          <ProfileSection description="Ce que le SearchAgent doit respecter." title="Search constraints">
-            <p className="text-sm leading-6 text-[#5b5b5b]">
-              Les critères de disponibilité sont utilisés pour filtrer les propositions avant toute validation
-              humaine.
-            </p>
-          </ProfileSection>
-        </section>
-      ) : null}
-
-      {activeTab === "legal" ? (
-        <section className="space-y-6">
-          <ProfileSection description="Cadre légal et confidentialité." title="Legal">
-            <div className="space-y-3">
-              <KeyValueRow label="Traitement" value="Via Sovrum backend" />
-              <KeyValueRow label="Suppression CV" value="Disponible" />
-              <KeyValueRow label="Contrôle utilisateur" value="Prioritaire" />
-              <KeyValueRow label="Conformité" value="nLPD / OCE aligned" />
-            </div>
-          </ProfileSection>
-
-          <ProfileSection description="Ce qui est affiché publiquement." title="Visibility">
-            <p className="text-sm leading-6 text-[#5b5b5b]">
-              Le profil reste lisible, sobre et sous contrôle candidat. Les données sensibles ne doivent jamais être
-              exposées plus que nécessaire.
-            </p>
-          </ProfileSection>
-        </section>
-      ) : null}
-
-      {activeTab === "activity" ? (
-        <section className="space-y-6">
-          <ProfileSection
-            description="Historique récent de la synchronisation."
-            title="Activity"
-            actions={<StatusChip label={analysisSummary?.isIndexed ? "Indexed" : "Draft"} status={analysisSummary?.isIndexed ? "ready" : "draft"} />}
-          >
-            <div className="space-y-3">
-              <KeyValueRow label="Profil mis à jour" value={lastUpdatedSummary} />
-              <KeyValueRow label="Dernier upload CV" value={lastUpload ? formatFileSummary(lastUpload) : "Aucun"} />
-              <KeyValueRow label="Analyses" value={analysisSummary?.analyses.length ? `${analysisSummary.analyses.length}` : "0"} />
-              <KeyValueRow label="Jobs suggérés" value={analysisSummary?.jobMatches.length ? `${analysisSummary.jobMatches.length}` : "0"} />
-            </div>
-          </ProfileSection>
-
-          <ProfileSection description="Retour rapide sur le matching." title="Recent analysis">
-            <div className="space-y-3">
-              {analysisSummary?.latestAnalysis ? (
-                <>
-                  <KeyValueRow
-                    label="Statut"
-                    value={analysisSummary.latestAnalysis.status === "completed" ? "Completed" : "In progress"}
-                  />
-                  <KeyValueRow
-                    label="Score global"
-                    value={
-                      analysisSummary.latestAnalysis.matchScore
-                        ? toPercent(analysisSummary.latestAnalysis.matchScore.overall)
-                        : "—"
-                    }
-                  />
-                </>
-              ) : (
+              <ProfileSection description="Ce que l’utilisateur voit." title="Messagerie">
                 <p className="text-sm leading-6 text-[#5b5b5b]">
-                  {isAnalysisLoading
-                    ? "Chargement des analyses..."
-                    : "Aucune analyse récente n’est disponible."}
+                  Cette zone reste légère et lisible. Le but est de confirmer où arrivent les notifications, pas de
+                  multiplier les widgets.
                 </p>
-              )}
-            </div>
-          </ProfileSection>
+              </ProfileSection>
+            </section>
 
-          {analysisError ? <InlineError>{analysisError}</InlineError> : null}
-        </section>
-      ) : null}
+            <hr className="border-border my-10" />
+
+            <section id="availability" className="space-y-6 scroll-mt-24">
+              <ProfileSection description="Disponibilité et contexte de recherche." title="Disponibilité">
+                <div className="space-y-3">
+                  <KeyValueRow label="Préférence" value={profile ? remotePreferenceLabels[profile.remotePreference] : "—"} />
+                  <KeyValueRow label="Localisations" value={profile?.preferredLocations.join(", ") || "—"} />
+                  <KeyValueRow label="Salaire" value={salarySummary} />
+                  <KeyValueRow label="À jour" value={profile?.updatedAt ? lastUpdatedSummary : "—"} />
+                </div>
+              </ProfileSection>
+
+              <ProfileSection description="Ce que le SearchAgent doit respecter." title="Contraintes de recherche">
+                <p className="text-sm leading-6 text-[#5b5b5b]">
+                  Les critères de disponibilité sont utilisés pour filtrer les propositions avant toute validation
+                  humaine.
+                </p>
+              </ProfileSection>
+            </section>
+
+            <hr className="border-border my-10" />
+
+            <section id="legal" className="space-y-6 scroll-mt-24">
+              <ProfileSection description="Cadre légal et confidentialité." title="Juridique">
+                <div className="space-y-3">
+                  <KeyValueRow label="Traitement" value="Via le backend Sovrum" />
+                  <KeyValueRow label="Suppression CV" value="Disponible" />
+                  <KeyValueRow label="Contrôle utilisateur" value="Prioritaire" />
+                  <KeyValueRow label="Conformité" value="nLPD / OCE alignés" />
+                </div>
+              </ProfileSection>
+
+              <ProfileSection description="Ce qui est affiché publiquement." title="Visibilité">
+                <p className="text-sm leading-6 text-[#5b5b5b]">
+                  Le profil reste lisible, sobre et sous contrôle candidat. Les données sensibles ne doivent jamais être
+                  exposées plus que nécessaire.
+                </p>
+              </ProfileSection>
+            </section>
+
+            <hr className="border-border my-10" />
+
+            <section id="activity" className="space-y-6 scroll-mt-24">
+              <ProfileSection
+                actions={<StatusChip label={analysisSummary?.isIndexed ? "Indexé" : "Brouillon"} status={analysisSummary?.isIndexed ? "ready" : "draft"} />}
+                description="Historique récent de la synchronisation."
+                title="Activité"
+              >
+                <div className="space-y-3">
+                  <KeyValueRow label="Profil mis à jour" value={lastUpdatedSummary} />
+                  <KeyValueRow label="Dernier upload CV" value={lastUpload ? formatFileSummary(lastUpload) : "Aucun"} />
+                  <KeyValueRow label="Analyses" value={analysisSummary?.analyses.length ? `${analysisSummary.analyses.length}` : "0"} />
+                  <KeyValueRow label="Jobs suggérés" value={analysisSummary?.jobMatches.length ? `${analysisSummary.jobMatches.length}` : "0"} />
+                </div>
+              </ProfileSection>
+
+              <ProfileSection description="Retour rapide sur la correspondance." title="Analyse récente">
+                <div className="space-y-3">
+                  {analysisSummary?.latestAnalysis ? (
+                    <>
+                      <KeyValueRow
+                        label="Statut"
+                        value={analysisSummary.latestAnalysis.status === "completed" ? "Terminée" : "En cours"}
+                      />
+                      <KeyValueRow
+                        label="Score global"
+                        value={
+                          analysisSummary.latestAnalysis.matchScore
+                            ? toPercent(analysisSummary.latestAnalysis.matchScore.overall)
+                            : "—"
+                        }
+                      />
+                    </>
+                  ) : (
+                    <p className="text-sm leading-6 text-[#5b5b5b]">
+                      {isAnalysisLoading ? "Chargement des analyses..." : "Aucune analyse récente n’est disponible."}
+                    </p>
+                  )}
+                </div>
+              </ProfileSection>
+
+              {analysisError ? <InlineError>{analysisError}</InlineError> : null}
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   );
 
@@ -879,7 +1099,7 @@ export function CandidateProfilePanel({
       const nextSummary = await services.analysis.getCandidateAnalysisSummary(candidateId);
       setAnalysisSummary(nextSummary);
     } catch {
-      setAnalysisError("Impossible de charger les signaux de matching pour le moment.");
+      setAnalysisError("Impossible de charger les signaux de correspondance pour le moment.");
     } finally {
       setIsAnalysisLoading(false);
     }
@@ -890,7 +1110,7 @@ export function CandidateProfilePanel({
     try {
       await services.analysis.indexCandidateProfile(candidateId);
       await refreshAnalysisSummary();
-      showToast("success", "Profil réindexé pour le matching");
+      showToast("success", "Profil réindexé pour la correspondance");
     } catch (error) {
       if (error instanceof AnalysisNotReadyError) {
         setAnalysisError("Le profil doit d'abord être complet avant l'indexation.");
@@ -928,15 +1148,20 @@ function ProfileSection({
   actions,
   children,
   description,
+  className,
+  id,
   title,
+  ...props
 }: {
   actions?: ReactNode;
   children: ReactNode;
   description: string;
+  className?: string;
+  id?: string;
   title: string;
-}) {
+} & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className="border-t border-[#efe8d3] pt-6">
+    <section className={["border-t border-[#efe8d3] pt-6", className ?? ""].join(" ")} id={id} {...props}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold text-[#1f1f1f]">{title}</h2>
@@ -946,46 +1171,6 @@ function ProfileSection({
       </div>
       <div className="mt-5">{children}</div>
     </section>
-  );
-}
-
-function ProfileTabButton({
-  active = false,
-  label,
-  onClick,
-}: {
-  active?: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      aria-selected={active}
-      className={[
-        "relative whitespace-nowrap px-1 py-3 text-sm font-medium transition focus-visible:outline-none",
-        active ? "text-[#1f1f1f]" : "text-[#7b7666] hover:text-[#1f1f1f]",
-      ].join(" ")}
-      onClick={onClick}
-      role="tab"
-      type="button"
-    >
-      {label}
-      <span
-        className={[
-          "absolute inset-x-0 -bottom-px h-0.5 rounded-full transition",
-          active ? "bg-[#2454ff]" : "bg-transparent",
-        ].join(" ")}
-      />
-    </button>
-  );
-}
-
-function StatLine({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-b border-[#efe8d3] pb-2">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8a836c]">{label}</p>
-      <p className="mt-2 text-sm font-medium text-[#1f1f1f]">{value}</p>
-    </div>
   );
 }
 
@@ -1046,48 +1231,137 @@ function InlineError({ children }: { children: ReactNode }) {
   );
 }
 
-function TextareaField({
-  className,
-  error,
-  label,
-  ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
-  error?: string;
-  label?: string;
-}) {
-  const id = props.id ?? props.name;
+const InputWithHint = React.forwardRef<
+  HTMLInputElement,
+  React.ComponentPropsWithoutRef<typeof Input> & {
+    hint: string;
+    label: string;
+  }
+>(({ hint, label, className, error, id, ...props }, ref) => {
+  const inputId = id ?? props.name;
 
   return (
     <div className="space-y-2">
-      {label ? (
-        <label className="text-sm font-semibold text-[#1f1f1f]" htmlFor={id}>
+      <div className="flex items-center gap-1">
+        <label className="text-sm font-semibold text-foreground" htmlFor={inputId}>
           {label}
         </label>
-      ) : null}
-      <textarea
-        className={[
-          "min-h-32 w-full rounded-control border border-[#e6dcc1] bg-[#fffdf8] px-control-x py-control-y text-[16px] text-[#1f1f1f] outline-none transition placeholder:text-[#9a9482] focus:border-[#2454ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
-          error ? "border-danger focus:border-danger" : "",
-          className ?? "",
-        ].join(" ")}
-        id={id}
-        {...props}
-      />
-      {error ? <p className="text-sm font-medium text-danger">{error}</p> : null}
+        <button
+          aria-label={hint}
+          className="inline-flex items-center text-muted-foreground/50 transition hover:text-muted-foreground"
+          title={hint}
+          type="button"
+        >
+          <Info aria-hidden="true" className="inline size-3.5 cursor-help" />
+        </button>
+      </div>
+      <Input className={className} error={error} id={inputId} ref={ref} {...props} />
     </div>
   );
-}
+});
 
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) {
-    return "S";
-  }
+InputWithHint.displayName = "InputWithHint";
 
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+function LanguageCombobox({
+  error,
+  label,
+  onChange,
+  value,
+}: {
+  error?: string;
+  label: string;
+  onChange: (value: ProfileFormValues["language"]) => void;
+  value: ProfileFormValues["language"];
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const labelId = "language-combobox-label";
+  const menuId = "language-combobox-menu";
+  const currentOption = languageOptions.find((option) => option.value === value) ?? languageOptions[1];
+
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  return (
+    <div className="mb-6" ref={rootRef}>
+      <label
+        className="peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-muted-foreground mb-1.5 block text-xs font-semibold"
+        id={labelId}
+      >
+        {label}
+      </label>
+      <button
+        aria-expanded={isOpen}
+        aria-controls={menuId}
+        aria-haspopup="menu"
+        aria-labelledby={labelId}
+        className="inline-flex h-10 w-full cursor-pointer select-none items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+        data-slot="dropdown-menu-trigger"
+        data-state={isOpen ? "open" : "closed"}
+        id="language-combobox"
+        role="combobox"
+        type="button"
+        onClick={() => setIsOpen((current) => !current)}
+      >
+        <span className="flex items-center gap-2.5">
+          <span aria-label={currentOption.label} className="text-base leading-none" role="img">
+            {currentOption.value === "en" ? "🇺🇸" : currentOption.value === "fr" ? "🇫🇷" : currentOption.value === "de" ? "🇩🇪" : "🇮🇹"}
+          </span>
+          <span>{currentOption.label}</span>
+        </span>
+        <ChevronsUpDown aria-hidden="true" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      </button>
+      {isOpen ? (
+        <div
+          className="mt-2 rounded-md border border-input bg-background p-1 shadow-sm"
+          id={menuId}
+          role="menu"
+          aria-labelledby="language-combobox"
+        >
+          {languageOptions.map((option) => (
+            <button
+              className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+              key={option.value}
+              role="menuitem"
+              type="button"
+              onClick={() => {
+                onChange(option.value);
+                setIsOpen(false);
+              }}
+            >
+              <span aria-hidden="true" className="text-base leading-none" role="img">
+                {option.value === "en" ? "🇺🇸" : option.value === "fr" ? "🇫🇷" : option.value === "de" ? "🇩🇪" : "🇮🇹"}
+              </span>
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <p className="text-muted-foreground/70 mt-1 text-xs">
+        The AI will begin interviews in this language and adapt naturally if you speak differently.
+      </p>
+      {error ? <p className="mt-1 text-sm font-medium text-danger">{error}</p> : null}
+    </div>
+  );
 }
 
 function getMissingProfileItems(profile: CandidateProfile | null) {
@@ -1105,30 +1379,6 @@ function getMissingProfileItems(profile: CandidateProfile | null) {
   if (!profile.cvUrl) missing.push("le CV");
 
   return missing;
-}
-
-function getOnboardingNotes(profile: CandidateProfile | null) {
-  const missing = getMissingProfileItems(profile);
-  const profileComplete = Boolean(profile?.isComplete && missing.length === 0);
-
-  return [
-    {
-      label: "Profil candidat",
-      value: profileComplete ? "Complet" : `Manque ${missing.join(", ")}.`,
-    },
-    {
-      label: "Matching",
-      value: profileComplete ? "Indexable" : "À compléter avant indexation.",
-    },
-    {
-      label: "CV",
-      value: profile?.cvUrl ? "Synchronisé" : "À importer.",
-    },
-    {
-      label: "Sécurité",
-      value: "Session active et contrôle utilisateur requis.",
-    },
-  ];
 }
 
 function formatSalaryRange(profile: CandidateProfile | null) {
@@ -1151,6 +1401,13 @@ function formatSalaryRange(profile: CandidateProfile | null) {
   return `${min} à ${max}`;
 }
 
+function formatJoinedSummary(createdAt: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(createdAt));
+}
+
 function formatFileSummary(upload: CandidateCvUploadResult) {
   return `${upload.filename ?? upload.key} · ${upload.size} octets · ${upload.contentType}`;
 }
@@ -1171,8 +1428,14 @@ function toProfileMessage(error: unknown) {
   return "Une erreur est survenue pendant la synchronisation du profil.";
 }
 
-function toFormValues(profile: CandidateProfile): ProfileFormValues {
+function toFormValues(profile: CandidateProfile, candidateDisplayName: string, candidateEmail: string): ProfileFormValues {
+  const { firstName, lastName } = splitDisplayName(candidateDisplayName);
+
   return {
+    firstName,
+    lastName,
+    username: candidateEmail.split("@")[0] || candidateDisplayName.toLowerCase().replace(/[^a-z0-9]+/g, "."),
+    language: "fr",
     currentTitle: profile.currentTitle,
     yearsOfExperience: profile.yearsOfExperience === null ? "" : String(profile.yearsOfExperience),
     skills: profile.skills.join(", "),
@@ -1220,6 +1483,26 @@ function toNormalizedList(value: string, lowerCase = false) {
   }
 
   return result;
+}
+
+function splitDisplayName(displayName: string) {
+  const parts = displayName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (parts.length === 0) {
+    return { firstName: "", lastName: "" };
+  }
+
+  if (parts.length === 1) {
+    return { firstName: parts[0], lastName: parts[0] };
+  }
+
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
 }
 
 function toPercent(value: number) {

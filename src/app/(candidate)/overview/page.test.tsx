@@ -66,14 +66,14 @@ describe("OverviewPage", () => {
   it("renders the onboarding links and job tabs", async () => {
     render(await OverviewPage());
 
-    expect(screen.getByRole("heading", { name: /complète ton profil pour être mis en relation/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /profil candidat/i })).toHaveAttribute("href", "/profile");
     expect(screen.getByRole("link", { name: /searchagent/i })).toHaveAttribute("href", "/search-agent");
     expect(screen.getByRole("link", { name: /sécurité/i })).toHaveAttribute("href", "/profile");
 
-    expect(screen.getByRole("tab", { name: /opportunitées/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /postulée/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /awating review/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /opportunities/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /applied/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /awaiting review/i })).toBeInTheDocument();
     expect(screen.getByText(/northwind labs/i)).toBeInTheDocument();
   });
 
@@ -81,10 +81,10 @@ describe("OverviewPage", () => {
     const user = userEvent.setup();
     render(await OverviewPage());
 
-    await user.click(screen.getByRole("tab", { name: /postulée/i }));
-    expect(screen.getByText(/aucune opportunité dans postulée/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /applied/i }));
+    expect(screen.getByText(/aucune opportunité dans applied/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("tab", { name: /awating review/i }));
-    expect(screen.getByText(/aucune opportunité dans awating review/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /awaiting review/i }));
+    expect(screen.getByText(/aucune opportunité dans awaiting review/i)).toBeInTheDocument();
   });
 });

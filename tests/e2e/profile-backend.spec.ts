@@ -36,7 +36,6 @@ test.describe("Backend profile flow", () => {
     await expect(page.getByRole("heading", { name: /informations principales/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /resume/i })).toBeVisible();
 
-    await page.getByRole("button", { name: /modifier le profil/i }).click();
     await typeInto(page, 'input[name="currentTitle"]', "Lead AI Product Manager");
     await typeInto(page, 'input[name="yearsOfExperience"]', "9");
     await typeInto(page, 'input[name="skills"]', "ai product, workflow design, product strategy");
@@ -52,14 +51,12 @@ test.describe("Backend profile flow", () => {
     await expect(page.getByRole("heading", { name: /ada lovelace|candidate demo/i })).toBeVisible();
     await expect(page.getByText("9 ans", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("ai product", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /signaux de matching/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /match profile/i }).last()).toBeVisible();
     await expect(page.getByText("84%", { exact: true }).first()).toBeVisible();
     await expect(
       page.getByText("Lead product profile used to validate the backend wiring.", { exact: true }).first(),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /sections candidates à brancher/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /identity & security/i })).toBeVisible();
 
     await page.getByRole("button", { name: /réindexer/i }).click({ force: true });
   });
