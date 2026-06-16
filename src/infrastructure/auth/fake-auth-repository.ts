@@ -17,6 +17,9 @@ const demoSession: AuthSession = {
     id: "candidate-demo",
     email: "candidate@jobai.ch",
     name: "Candidate Demo",
+    username: "candidate-demo",
+    first_name: "Candidate",
+    last_name: "Demo",
     role: "candidate",
     plan: "freemium",
   },
@@ -40,6 +43,9 @@ export class FakeAuthRepository implements AuthRepository {
         ...demoSession.user,
         email: input.email,
         name: `${input.first_name} ${input.last_name}`,
+        username: input.username,
+        first_name: input.first_name,
+        last_name: input.last_name,
       },
     };
   }

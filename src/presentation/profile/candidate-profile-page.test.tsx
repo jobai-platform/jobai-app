@@ -85,6 +85,14 @@ const analysisSummary = {
   },
 } as const;
 
+const candidateIdentity = {
+  email: "ada@sovrum.ch",
+  firstName: "Ada",
+  fullName: "Ada Lovelace",
+  lastName: "Lovelace",
+  username: "ada",
+} as const;
+
 function createServices(): ApplicationServices {
   return {
     auth: {
@@ -130,9 +138,8 @@ describe("CandidateProfilePanel", () => {
     const services = createServices();
     render(
       <CandidateProfilePanel
-        candidateDisplayName="Ada Lovelace"
-        candidateEmail="ada@sovrum.ch"
         candidateId="candidate-1"
+        candidateIdentity={candidateIdentity}
         services={services}
       />,
     );
@@ -171,9 +178,8 @@ describe("CandidateProfilePanel", () => {
     const services = createServices();
     render(
       <CandidateProfilePanel
-        candidateDisplayName="Ada Lovelace"
-        candidateEmail="ada@sovrum.ch"
         candidateId="candidate-1"
+        candidateIdentity={candidateIdentity}
         services={services}
       />,
     );
@@ -195,9 +201,8 @@ describe("CandidateProfilePanel", () => {
     const services = createServices();
     render(
       <CandidateProfilePanel
-        candidateDisplayName="Ada Lovelace"
-        candidateEmail="ada@sovrum.ch"
         candidateId="candidate-1"
+        candidateIdentity={candidateIdentity}
         services={services}
       />,
     );

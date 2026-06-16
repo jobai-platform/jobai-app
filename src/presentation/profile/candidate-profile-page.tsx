@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronsUpDown,
-  FileText,
+  FileText, FileUp,
   ImageUp,
   Info,
   LogOut,
@@ -91,6 +91,14 @@ const profileFormSchema = z
   );
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
+type CandidateIdentity = {
+  email: string;
+  firstName: string;
+  fullName: string;
+  lastName: string;
+  username: string;
+};
+
 const emptyProfileFormValues: ProfileFormValues = {
   firstName: "",
   lastName: "",
@@ -134,6 +142,10 @@ export function CandidateProfilePage() {
   }
 
   const { session, isLoading: isSessionLoading } = useAuthSession(authSessionUseCasesRef.current);
+  const candidateIdentity = useMemo(
+    () => (session ? createCandidateIdentity(session.user) : null),
+    [session],
+  );
 
   if (isSessionLoading) {
     return (
@@ -150,8 +162,7 @@ export function CandidateProfilePage() {
   return (
     <CandidateProfilePanel
       candidateId={session.user.id}
-      candidateDisplayName={session.user.name}
-      candidateEmail={session.user.email}
+      candidateIdentity={candidateIdentity!}
       services={servicesRef.current}
     />
   );
@@ -159,13 +170,11 @@ export function CandidateProfilePage() {
 
 export function CandidateProfilePanel({
   candidateId,
-  candidateDisplayName,
-  candidateEmail,
+  candidateIdentity,
   services,
 }: {
   candidateId: string;
-  candidateDisplayName: string;
-  candidateEmail: string;
+  candidateIdentity: CandidateIdentity;
   services: ApplicationServices;
 }) {
   const router = useRouter();
@@ -215,6 +224,7 @@ export function CandidateProfilePanel({
   const profileIdentitySummary = profileIsComplete ? "Verified" : "Pending";
   const profileJoinedSummary = profile ? formatJoinedSummary(profile.createdAt) : "Non disponible";
   const selectedLanguage = watch("language");
+  const candidateEmail = candidateIdentity.email;
 
   useEffect(() => {
     let active = true;
@@ -229,7 +239,7 @@ export function CandidateProfilePanel({
 
         setProfile(nextProfile);
         setLastUpload(null);
-        reset(toFormValues(nextProfile, candidateDisplayName, candidateEmail));
+        reset(toFormValues(nextProfile, candidateIdentity));
       } catch (error) {
         if (!active) return;
 
@@ -251,7 +261,7 @@ export function CandidateProfilePanel({
     return () => {
       active = false;
     };
-  }, [candidateDisplayName, candidateEmail, candidateId, redirectToLogin, reset, services.profile]);
+  }, [candidateId, candidateIdentity, redirectToLogin, reset, services.profile]);
 
   useEffect(() => {
     return () => {
@@ -324,7 +334,7 @@ export function CandidateProfilePanel({
                   .getCandidateProfile(candidateId)
                   .then((nextProfile) => {
                     setProfile(nextProfile);
-                    reset(toFormValues(nextProfile, candidateDisplayName, candidateEmail));
+                    reset(toFormValues(nextProfile, candidateIdentity));
                     setIsLoading(false);
                   })
                   .catch((error) => {
@@ -347,161 +357,12 @@ export function CandidateProfilePanel({
   return (
     <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
       <div className="space-y-0">
-        <section className="pt-2 sm:pt-4">
-          <div className="flex items-start gap-2.5 sm:gap-3.5">
-            <span className="relative flex overflow-hidden size-11 shrink-0 rounded-xl sm:size-14">
-              <Image
-                alt={candidateDisplayName}
-                className="aspect-square h-full w-full object-cover rounded-xl"
-                height={56}
-                src="/avatar-test.jpg"
-                width={56}
-              />
-            </span>
-
-            <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="truncate text-xl leading-none font-semibold tracking-tight text-foreground sm:text-[40px]">
-                  {candidateDisplayName}
-                </h2>
-                <p className="truncate text-sm text-muted-foreground">{candidateEmail}</p>
-              </div>
-              {/*<span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-blue-500 px-1.5 py-0.5 text-[11px] font-light text-white sm:px-2 sm:py-1 sm:text-[12px]">*/}
-              {/*  <Image alt="Terac" aria-hidden="true" className="sm:hidden" height={12} src="/brand/logo.svg" width={12} />*/}
-              {/*  <Image alt="Terac" aria-hidden="true" className="hidden sm:block" height={13} src="/brand/logo.svg" width={13} />*/}
-              {/*  Expert*/}
-              {/*</span>*/}
-            </div>
-          </div>
-
-          <div className="scrollbar-hide mt-3 flex flex-nowrap items-stretch overflow-x-auto pt-1 sm:mt-3">
-            <div className="shrink-0 pr-3 sm:pr-6">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                Location
-              </div>
-              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">
-                {profileLocationSummary}
-                <span aria-hidden="true" data-testid="circle-country-flag" className="flex size-[14px] items-center justify-center text-[14px] leading-none">
-                  🇨🇭
-                </span>
-              </div>
-            </div>
-            <div className="bg-border w-px shrink-0 self-stretch" />
-            <div className="shrink-0 px-3 sm:px-6">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                Joined
-              </div>
-              <div className="whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">
-                {profileJoinedSummary}
-              </div>
-            </div>
-            <div className="bg-border w-px shrink-0 self-stretch" />
-            <div className="shrink-0 px-3 sm:px-6">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                Identity
-              </div>
-              <div className="flex items-center gap-1.5">
-                <svg width="18" height="14" viewBox="0 0 24 18" fill="none" aria-hidden="true">
-                  <defs>
-                    <clipPath id="_r_a_">
-                      <circle cx="5.5" cy="6" r="2.6" />
-                    </clipPath>
-                  </defs>
-                  <rect x="0.65" y="0.65" width="22.7" height="16.7" rx="2.5" fill="none" className="stroke-emerald-600" strokeWidth="1" />
-                  <g clipPath="url(#_r_a_)" className="fill-emerald-600">
-                    <circle cx="5.5" cy="4.9" r="1.05" />
-                    <ellipse cx="5.5" cy="8.8" rx="2.15" ry="2.2" />
-                  </g>
-                  <rect x="10" y="4" width="10" height="1" rx="0.4" className="fill-emerald-600" />
-                  <rect x="10" y="6" width="7.5" height="0.8" rx="0.4" className="fill-emerald-600/50" />
-                  <g className="fill-emerald-600">
-                    <rect x="2.8" y="11" width="0.6" height="4" />
-                    <rect x="3.8" y="11" width="0.4" height="4" />
-                    <rect x="4.6" y="11" width="0.8" height="4" />
-                    <rect x="5.8" y="11" width="0.4" height="4" />
-                    <rect x="6.6" y="11" width="0.6" height="4" />
-                    <rect x="7.6" y="11" width="0.4" height="4" />
-                    <rect x="8.4" y="11" width="1" height="4" />
-                    <rect x="9.8" y="11" width="0.4" height="4" />
-                    <rect x="10.6" y="11" width="0.6" height="4" />
-                    <rect x="11.6" y="11" width="0.8" height="4" />
-                    <rect x="12.8" y="11" width="0.4" height="4" />
-                    <rect x="13.6" y="11" width="0.6" height="4" />
-                    <rect x="14.6" y="11" width="0.8" height="4" />
-                    <rect x="15.8" y="11" width="0.4" height="4" />
-                    <rect x="16.6" y="11" width="0.6" height="4" />
-                    <rect x="17.6" y="11" width="1" height="4" />
-                    <rect x="19" y="11" width="0.4" height="4" />
-                    <rect x="19.8" y="11" width="0.6" height="4" />
-                    <rect x="20.8" y="11" width="0.4" height="4" />
-                  </g>
-                </svg>
-                <span className="whitespace-nowrap text-xs font-medium text-emerald-600 sm:text-[13px]">
-                  {profileIdentitySummary}
-                </span>
-              </div>
-            </div>
-            <div className="bg-border w-px shrink-0 self-stretch" />
-            <div className="shrink-0 px-3 sm:px-6">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                2FA
-              </div>
-              <Link className="group/2fa flex items-center gap-1.5" href="/me/settings/identity#2fa">
-                <span className="text-muted-foreground/40 group-hover/2fa:text-muted-foreground/60 transition-colors">
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                    <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-                    <path d="M5.5 7V5C5.5 3.62 6.62 2.5 8 2.5C9.38 2.5 10.5 3.62 10.5 5V7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                    <circle cx="8" cy="10.5" r="1" fill="currentColor" />
-                  </svg>
-                </span>
-                <span className="text-muted-foreground/50 group-hover/2fa:text-muted-foreground decoration-muted-foreground/20 group-hover/2fa:decoration-muted-foreground/40 text-xs font-normal whitespace-nowrap underline decoration-dashed underline-offset-2 transition-colors sm:text-[13px]">
-                  Disabled
-                </span>
-              </Link>
-            </div>
-            <div className="bg-border w-px shrink-0 self-stretch" />
-            <div className="shrink-0 pl-3 sm:pl-6">
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
-                Accounts
-              </div>
-              <div className="flex items-center">
-                <div
-                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
-                  data-state="closed"
-                  data-slot="tooltip-trigger"
-                  style={{ marginLeft: 0, zIndex: 3 }}
-                >
-                  <span className="text-[10px] font-semibold">GH</span>
-                </div>
-                <div
-                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
-                  data-state="closed"
-                  data-slot="tooltip-trigger"
-                  style={{ marginLeft: -6, zIndex: 2 }}
-                >
-                  <span className="text-[10px] font-semibold">G</span>
-                </div>
-                <div
-                  className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
-                  data-state="closed"
-                  data-slot="tooltip-trigger"
-                  style={{ marginLeft: -6, zIndex: 1 }}
-                >
-                  <span className="text-[10px] font-semibold text-[#0077B5]">in</span>
-                </div>
-                <Link
-                  className="text-muted-foreground/50 hover:text-muted-foreground hover:border-muted-foreground/30 relative flex size-8 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-dashed transition-colors"
-                  data-state="closed"
-                  data-slot="tooltip-trigger"
-                  href="/me/settings/identity"
-                  style={{ marginLeft: -6, zIndex: 0 }}
-                >
-                  <span className="text-[12px] leading-none">+</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+        <CandidateProfileHeader
+          candidateIdentity={candidateIdentity}
+          identitySummary={profileIdentitySummary}
+          joinedSummary={profileJoinedSummary}
+          locationSummary={profileLocationSummary}
+        />
 
         <div className="border-border mt-2 flex items-end border-b">
           <nav aria-label="Profile tabs" className="scrollbar-hide relative flex-1 overflow-x-auto">
@@ -553,7 +414,7 @@ export function CandidateProfilePanel({
                       toProfileInput(values, profile.cvUrl),
                     );
                     setProfile(updated);
-                    reset(toFormValues(updated, candidateDisplayName, candidateEmail));
+                    reset(toFormValues(updated, candidateIdentity));
                     showToast("success", "Profil candidat mis à jour");
                   } catch (error) {
                     if (error instanceof ProfileSessionExpiredError) {
@@ -575,18 +436,18 @@ export function CandidateProfilePanel({
                     autoComplete="given-name"
                     className="h-9"
                     error={errors.firstName?.message}
-                    hint="Your legal first name as it appears on official documents"
-                    label="First Name"
-                    placeholder="Enter your first name"
+                    hint="Votre prénom légal tel qu'il apparaît sur les documents officiels"
+                    label="Prénom"
+                    placeholder="Saisissez votre prénom"
                     {...register("firstName")}
                   />
                   <InputWithHint
                     autoComplete="family-name"
                     className="h-9"
                     error={errors.lastName?.message}
-                    hint="Your legal last name as it appears on official documents"
-                    label="Last Name"
-                    placeholder="Enter your last name"
+                    hint="Votre nom de famille légal tel qu'il apparaît sur les documents officiels"
+                    label="Nom de famille"
+                    placeholder="Saisissez votre nom de famille"
                     {...register("lastName")}
                   />
                 </div>
@@ -595,19 +456,16 @@ export function CandidateProfilePanel({
                   <Input
                     autoComplete="username"
                     error={errors.username?.message}
-                    label="Username"
-                    placeholder="Enter your username"
+                    label="Nom d'utilisateur"
+                    placeholder="Saisissez votre nom d'utilisateur"
                     {...register("username")}
                   />
-                  <p className="text-muted-foreground/70 mt-1 text-xs">
-                    Your public profile URL: terac.com/u/{(profile?.userId ?? candidateEmail.split("@")[0]).replace(/[^a-zA-Z0-9-]/g, "-")}
-                  </p>
                 </div>
 
                 <div className="mb-6">
                   <LanguageCombobox
                     error={errors.language?.message}
-                    label="Interview Language"
+                    label="Langue"
                     value={selectedLanguage}
                     onChange={(nextValue) => {
                       setValue("language", nextValue, { shouldDirty: true, shouldValidate: true });
@@ -617,17 +475,17 @@ export function CandidateProfilePanel({
 
                 <div className="flex justify-end pt-4">
                   <Button loading={isSaving} type="submit">
-                    Save Changes
+                    Enregistrer les modifications
                   </Button>
                 </div>
                 {rootError ? <InlineError>{rootError}</InlineError> : null}
 
-                <ProfileSection description="Update your profile picture" title="Profile Picture">
+                <ProfileSection description="Mettez à jour votre photo de profil" title="Photo de profil">
                   <div className="grid gap-4 lg:grid-cols-[auto,minmax(0,1fr)] lg:items-center">
                     <div className="flex items-center gap-4">
-                      <span className="relative flex size-20 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border">
+                      <span className="relative flex size-20 shrink-0 overflow-hidden rounded-full border-2 border-primary">
                         <Image
-                          alt={`${candidateDisplayName} avatar`}
+                          alt={`${candidateIdentity.fullName} avatar`}
                           className="h-full w-full object-cover"
                           height={80}
                           unoptimized
@@ -635,16 +493,9 @@ export function CandidateProfilePanel({
                           width={80}
                         />
                       </span>
-                      <div className="space-y-2">
-                        <p className="text-sm font-semibold text-foreground">{candidateDisplayName}</p>
-                        <p className="text-sm text-muted-foreground">{candidateEmail}</p>
-                        {profilePictureFileName ? (
-                          <p className="text-xs text-muted-foreground">{profilePictureFileName}</p>
-                        ) : null}
-                      </div>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="flex space-y-3">
                       <input
                         accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif"
                         className="sr-only"
@@ -674,16 +525,16 @@ export function CandidateProfilePanel({
                         ref={profilePictureInputRef}
                         type="file"
                       />
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div className="flex flex-col gap-2 flex-col sm:items-center">
                         <Button
                           onClick={() => profilePictureInputRef.current?.click()}
                           type="button"
                           variant="secondary"
                         >
-                          <ImageUp className="h-4 w-4" />
-                          Upload new picture
+                          <Upload className="h-4 w-4" />
+                          Importer une nouvelle image
                         </Button>
-                        <p className="text-sm text-muted-foreground">JPG, PNG, or GIF (max 10MB)</p>
+                        <p className="text-xs text-muted-foreground">JPG, PNG, or GIF (max 10MB)</p>
                       </div>
                       {profilePictureError ? <InlineError>{profilePictureError}</InlineError> : null}
                     </div>
@@ -789,11 +640,11 @@ export function CandidateProfilePanel({
                         const baseProfile = profile ?? (await services.profile.getCandidateProfile(candidateId));
                         const syncedProfile = await services.profile.updateCandidateProfile(
                           candidateId,
-                          toProfileInput(toFormValues(baseProfile, candidateDisplayName, candidateEmail), uploadResult.url),
+                          toProfileInput(toFormValues(baseProfile, candidateIdentity), uploadResult.url),
                         );
 
                         setProfile(syncedProfile);
-                        reset(toFormValues(syncedProfile, candidateDisplayName, candidateEmail));
+                        reset(toFormValues(syncedProfile, candidateIdentity));
                         setLastUpload(uploadResult);
                         showToast("success", "CV envoyé et lié au profil");
                       } catch (error) {
@@ -1144,6 +995,172 @@ function SimpleNotice({
   );
 }
 
+function CandidateProfileHeader({
+  candidateIdentity,
+  identitySummary,
+  joinedSummary,
+  locationSummary,
+}: {
+  candidateIdentity: CandidateIdentity;
+  identitySummary: string;
+  joinedSummary: string;
+  locationSummary: string;
+}) {
+  return (
+    <section className="pt-2 sm:pt-4">
+      <div className="flex items-start gap-2.5 sm:gap-3.5">
+        <span className="relative flex size-11 shrink-0 overflow-hidden rounded-xl sm:size-14">
+          <Image
+            alt={candidateIdentity.fullName}
+            className="aspect-square h-full w-full rounded-xl object-cover"
+            height={56}
+            src="/avatar-test.jpg"
+            width={56}
+          />
+        </span>
+
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="truncate text-xl leading-none font-semibold tracking-tight text-foreground sm:text-[40px]">
+              {candidateIdentity.firstName}
+              <span className="pl-4 uppercase">{candidateIdentity.lastName}</span>
+            </h2>
+            <p className="truncate text-sm text-muted-foreground">{candidateIdentity.email}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="scrollbar-hide mt-3 flex flex-nowrap items-stretch overflow-x-auto pt-1 sm:mt-3">
+        <div className="shrink-0 pr-3 sm:pr-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            Location
+          </div>
+          <div className="flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">
+            {locationSummary}
+            <span
+              aria-hidden="true"
+              className="flex size-[14px] items-center justify-center text-[14px] leading-none"
+              data-testid="circle-country-flag"
+            >
+              🇨🇭
+            </span>
+          </div>
+        </div>
+        <div className="bg-border w-px shrink-0 self-stretch" />
+        <div className="shrink-0 px-3 sm:px-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            Rejoint le
+          </div>
+          <div className="whitespace-nowrap text-xs font-normal text-foreground sm:text-[13px]">{joinedSummary}</div>
+        </div>
+        <div className="bg-border w-px shrink-0 self-stretch" />
+        <div className="shrink-0 px-3 sm:px-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            Identité
+          </div>
+          <div className="flex items-center gap-1.5">
+            <svg width="18" height="14" viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <defs>
+                <clipPath id="_r_a_">
+                  <circle cx="5.5" cy="6" r="2.6" />
+                </clipPath>
+              </defs>
+              <rect x="0.65" y="0.65" width="22.7" height="16.7" rx="2.5" fill="none" className="stroke-emerald-600" strokeWidth="1" />
+              <g clipPath="url(#_r_a_)" className="fill-emerald-600">
+                <circle cx="5.5" cy="4.9" r="1.05" />
+                <ellipse cx="5.5" cy="8.8" rx="2.15" ry="2.2" />
+              </g>
+              <rect x="10" y="4" width="10" height="1" rx="0.4" className="fill-emerald-600" />
+              <rect x="10" y="6" width="7.5" height="0.8" rx="0.4" className="fill-emerald-600/50" />
+              <g className="fill-emerald-600">
+                <rect x="2.8" y="11" width="0.6" height="4" />
+                <rect x="3.8" y="11" width="0.4" height="4" />
+                <rect x="4.6" y="11" width="0.8" height="4" />
+                <rect x="5.8" y="11" width="0.4" height="4" />
+                <rect x="6.6" y="11" width="0.6" height="4" />
+                <rect x="7.6" y="11" width="0.4" height="4" />
+                <rect x="8.4" y="11" width="1" height="4" />
+                <rect x="9.8" y="11" width="0.4" height="4" />
+                <rect x="10.6" y="11" width="0.6" height="4" />
+                <rect x="11.6" y="11" width="0.8" height="4" />
+                <rect x="12.8" y="11" width="0.4" height="4" />
+                <rect x="13.6" y="11" width="0.6" height="4" />
+                <rect x="14.6" y="11" width="0.8" height="4" />
+                <rect x="15.8" y="11" width="0.4" height="4" />
+                <rect x="16.6" y="11" width="0.6" height="4" />
+                <rect x="17.6" y="11" width="1" height="4" />
+                <rect x="19" y="11" width="0.4" height="4" />
+                <rect x="19.8" y="11" width="0.6" height="4" />
+                <rect x="20.8" y="11" width="0.4" height="4" />
+              </g>
+            </svg>
+            <span className="whitespace-nowrap text-xs font-medium text-emerald-600 sm:text-[13px]">{identitySummary}</span>
+          </div>
+        </div>
+        <div className="bg-border w-px shrink-0 self-stretch" />
+        <div className="shrink-0 px-3 sm:px-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            2FA
+          </div>
+          <Link className="group/2fa flex items-center gap-1.5" href="/me/settings/identity#2fa">
+            <span className="text-muted-foreground/40 transition-colors group-hover/2fa:text-muted-foreground/60">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+                <path d="M5.5 7V5C5.5 3.62 6.62 2.5 8 2.5C9.38 2.5 10.5 3.62 10.5 5V7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                <circle cx="8" cy="10.5" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <span className="text-muted-foreground/50 group-hover/2fa:text-muted-foreground decoration-muted-foreground/20 group-hover/2fa:decoration-muted-foreground/40 text-xs font-normal whitespace-nowrap underline decoration-dashed underline-offset-2 transition-colors sm:text-[13px]">
+              Disabled
+            </span>
+          </Link>
+        </div>
+        <div className="bg-border w-px shrink-0 self-stretch" />
+        <div className="shrink-0 pl-3 sm:pl-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            Comptes
+          </div>
+          <div className="flex items-center">
+            <div
+              className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+              data-state="closed"
+              data-slot="tooltip-trigger"
+              style={{ marginLeft: 0, zIndex: 3 }}
+            >
+              <span className="text-[10px] font-semibold">GH</span>
+            </div>
+            <div
+              className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+              data-state="closed"
+              data-slot="tooltip-trigger"
+              style={{ marginLeft: -6, zIndex: 2 }}
+            >
+              <span className="text-[10px] font-semibold">G</span>
+            </div>
+            <div
+              className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
+              data-state="closed"
+              data-slot="tooltip-trigger"
+              style={{ marginLeft: -6, zIndex: 1 }}
+            >
+              <span className="text-[10px] font-semibold text-[#0077B5]">in</span>
+            </div>
+            <Link
+              className="text-muted-foreground/50 hover:text-muted-foreground hover:border-muted-foreground/30 relative flex size-8 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-dashed transition-colors"
+              data-state="closed"
+              data-slot="tooltip-trigger"
+              href="/me/settings/identity"
+              style={{ marginLeft: -6, zIndex: 0 }}
+            >
+              <span className="text-[12px] leading-none">+</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ProfileSection({
   actions,
   children,
@@ -1357,7 +1374,7 @@ function LanguageCombobox({
         </div>
       ) : null}
       <p className="text-muted-foreground/70 mt-1 text-xs">
-        The AI will begin interviews in this language and adapt naturally if you speak differently.
+        L'IA commencera les entretiens dans cette langue et s'adaptera naturellement si vous parlez différemment..
       </p>
       {error ? <p className="mt-1 text-sm font-medium text-danger">{error}</p> : null}
     </div>
@@ -1412,6 +1429,33 @@ function formatFileSummary(upload: CandidateCvUploadResult) {
   return `${upload.filename ?? upload.key} · ${upload.size} octets · ${upload.contentType}`;
 }
 
+function createCandidateIdentity(source: {
+  email?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  name?: string | null;
+  username?: string | null;
+}): CandidateIdentity {
+  const safeEmail = source.email?.trim() || "";
+  const safeFirstName = source.first_name?.trim() || "";
+  const safeLastName = source.last_name?.trim() || "";
+  const username = source.username?.trim() || safeEmail.split("@")[0] || "candidate";
+  const displayName =
+    [safeFirstName, safeLastName].filter(Boolean).join(" ").trim() ||
+    source.name?.trim() ||
+    username ||
+    "Candidate";
+  const { firstName: fallbackFirstName, lastName: fallbackLastName } = splitDisplayName(displayName);
+
+  return {
+    email: safeEmail,
+    firstName: safeFirstName || fallbackFirstName,
+    fullName: displayName,
+    lastName: safeLastName || fallbackLastName,
+    username,
+  };
+}
+
 function toProfileMessage(error: unknown) {
   if (error instanceof ProfileValidationError) {
     return "Certaines valeurs du profil sont invalides.";
@@ -1428,13 +1472,13 @@ function toProfileMessage(error: unknown) {
   return "Une erreur est survenue pendant la synchronisation du profil.";
 }
 
-function toFormValues(profile: CandidateProfile, candidateDisplayName: string, candidateEmail: string): ProfileFormValues {
-  const { firstName, lastName } = splitDisplayName(candidateDisplayName);
+function toFormValues(profile: CandidateProfile, candidateIdentity: CandidateIdentity): ProfileFormValues {
+  const { firstName, lastName, username } = candidateIdentity;
 
   return {
     firstName,
     lastName,
-    username: candidateEmail.split("@")[0] || candidateDisplayName.toLowerCase().replace(/[^a-z0-9]+/g, "."),
+    username,
     language: "fr",
     currentTitle: profile.currentTitle,
     yearsOfExperience: profile.yearsOfExperience === null ? "" : String(profile.yearsOfExperience),

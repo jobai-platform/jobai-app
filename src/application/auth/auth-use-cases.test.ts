@@ -64,6 +64,9 @@ const mockSession = {
     id: "candidate-1",
     email: "candidate@jobai.ch",
     name: "Candidate",
+    username: "candidate",
+    first_name: "Candidate",
+    last_name: "Example",
     role: "candidate",
   },
 } satisfies AuthSession;
