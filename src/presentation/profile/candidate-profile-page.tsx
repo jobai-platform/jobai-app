@@ -115,7 +115,6 @@ const emptyProfileFormValues: ProfileFormValues = {
 
 const profileTabItems = [
   { href: "#profile", label: "Profil" },
-  { href: "#resume", label: "CV" },
   { href: "#match-profile", label: "Correspondance" },
   { href: "#identity-security", label: "Identité" },
   { href: "#communications", label: "Communications" },
