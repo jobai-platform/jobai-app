@@ -2,13 +2,15 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/shared/lib/cn";
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/95",
   secondary: "border border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/70 active:bg-muted",
   ghost: "text-foreground hover:bg-muted/70 active:bg-muted",
+  danger:
+    "border border-danger/30 bg-danger/10 text-danger hover:border-danger/40 hover:bg-danger/15 active:bg-danger/20",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

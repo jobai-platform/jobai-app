@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CandidateProfile } from "@/domain/profile/candidate-profile";
 import type { ApplicationServices } from "@/shared/api/composition-root";
 import { CandidateProfilePanel } from "./candidate-profile-page";
 
@@ -12,22 +13,27 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const profile = {
+const profile: CandidateProfile = {
+  id: "profile-1",
+  userId: "candidate-1",
   bio: "Product leader focused on sovereign AI workflows.",
   createdAt: "2026-06-12T08:00:00.000Z",
   currentTitle: "Senior Product Manager AI",
   cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
   desiredSalaryMax: 165000,
   desiredSalaryMin: 140000,
-  id: "profile-1",
   isComplete: true,
   preferredLocations: ["Lausanne", "Remote"],
   remotePreference: "hybrid",
   skills: ["product strategy", "ai"],
   updatedAt: "2026-06-12T09:00:00.000Z",
-  userId: "candidate-1",
   yearsOfExperience: 8,
-} as const;
+};
+
+const profileWithoutCv: CandidateProfile = {
+  ...profile,
+  cvUrl: null,
+};
 
 const analysisSummary = {
   analyses: [
@@ -129,6 +135,13 @@ function createServices(): ApplicationServices {
   } as unknown as ApplicationServices;
 }
 
+function createServicesWithProfile(nextProfile: CandidateProfile = profile): ApplicationServices {
+  const services = createServices();
+  services.profile.getCandidateProfile = vi.fn().mockResolvedValue(nextProfile);
+  services.profile.updateCandidateProfile = vi.fn().mockResolvedValue(nextProfile);
+  return services;
+}
+
 describe("CandidateProfilePanel", () => {
   beforeEach(() => {
     replace.mockReset();
@@ -150,18 +163,20 @@ describe("CandidateProfilePanel", () => {
     expect(screen.getByRole("heading", { name: /informations de profil/i })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Ada")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Lovelace")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /save changes/i })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: /interview language/i })).toHaveTextContent("Français");
+    expect(screen.getByRole("button", { name: /enregistrer les modifications/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /enregistrer les modifications/i })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: /langue/i })).toHaveTextContent("Français");
 
-    const usernameInput = screen.getByLabelText(/username/i);
+    const usernameInput = screen.getByLabelText(/nom d'utilisateur/i);
     await userEvent.clear(usernameInput);
     await userEvent.type(usernameInput, "ada.lovelace");
+    expect(screen.getByRole("button", { name: /enregistrer les modifications/i })).toBeEnabled();
 
-    await userEvent.click(screen.getByRole("combobox", { name: /interview language/i }));
+    await userEvent.click(screen.getByRole("combobox", { name: /langue/i }));
     await userEvent.click(screen.getByRole("menuitem", { name: /english/i }));
-    expect(screen.getByRole("combobox", { name: /interview language/i })).toHaveTextContent("English");
+    expect(screen.getByRole("combobox", { name: /langue/i })).toHaveTextContent("English");
 
-    await userEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await userEvent.click(screen.getByRole("button", { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
       expect(services.profile.updateCandidateProfile).toHaveBeenCalledWith(
@@ -185,7 +200,7 @@ describe("CandidateProfilePanel", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /resume/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^cv$/i })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /remove/i }));
 
     await waitFor(() => {
@@ -194,7 +209,24 @@ describe("CandidateProfilePanel", () => {
       );
     });
 
-    expect(screen.getByText(/no resume uploaded/i)).toBeInTheDocument();
+    expect(screen.getByText(/aucun cv téléversé/i)).toBeInTheDocument();
+  });
+
+  it("shows only the upload button when no CV exists", async () => {
+    const services = createServicesWithProfile(profileWithoutCv);
+    render(
+      <CandidateProfilePanel
+        candidateId="candidate-1"
+        candidateIdentity={candidateIdentity}
+        services={services}
+      />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^cv$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /télécharger/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /replace/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
   });
 
   it("shows the AI analysis summary and can re-index the profile", async () => {

@@ -10,8 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronsUpDown,
-  FileText, FileUp,
-  ImageUp,
+  FileText,
   Info,
   LogOut,
   RefreshCcw,
@@ -193,14 +192,13 @@ export function CandidateProfilePanel({
   const [isIndexing, setIsIndexing] = useState(false);
   const [lastUpload, setLastUpload] = useState<CandidateCvUploadResult | null>(null);
   const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState("/avatar-test.jpg");
-  const [profilePictureFileName, setProfilePictureFileName] = useState<string | null>(null);
   const [profilePictureError, setProfilePictureError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureObjectUrlRef = useRef<string | null>(null);
 
   const {
-    formState: { errors },
+    formState: { errors, isDirty },
     handleSubmit,
     clearErrors,
     register,
@@ -474,7 +472,7 @@ export function CandidateProfilePanel({
                 </div>
 
                 <div className="flex justify-end pt-4">
-                  <Button loading={isSaving} type="submit">
+                  <Button disabled={!isDirty} loading={isSaving} type="submit">
                     Enregistrer les modifications
                   </Button>
                 </div>
@@ -519,14 +517,14 @@ export function CandidateProfilePanel({
                           const nextPreview = URL.createObjectURL(file);
                           profilePictureObjectUrlRef.current = nextPreview;
                           setProfilePicturePreviewUrl(nextPreview);
-                          setProfilePictureFileName(file.name);
                           setProfilePictureError(null);
                         }}
                         ref={profilePictureInputRef}
                         type="file"
                       />
-                      <div className="flex flex-col gap-2 flex-col sm:items-center">
+                      <div className="flex flex-col gap-2 sm:items-start">
                         <Button
+                          className="inline-flex items-center cursor-pointer justify-center whitespace-nowrap font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 select-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 rounded-md px-3 text-xs gap-2"
                           onClick={() => profilePictureInputRef.current?.click()}
                           type="button"
                           variant="secondary"
@@ -543,8 +541,8 @@ export function CandidateProfilePanel({
 
                 <ProfileSection
                   id="resume"
-                  description="Upload your resume to help researchers match you to relevant opportunities"
-                  title="Resume"
+                  description="Téléchargez votre CV pour aider les chercheurs à vous proposer des opportunités pertinentes."
+                  title="CV"
                 >
                   <div className="rounded-xl border border-border p-3.5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -570,48 +568,54 @@ export function CandidateProfilePanel({
                         </div>
                         <div>
                           <p className="text-sm font-semibold">
-                            {profile?.cvUrl ? profile.cvUrl.split("/").pop() ?? "CV" : "No resume uploaded"}
+                            {profile?.cvUrl ? profile.cvUrl.split("/").pop() ?? "CV" : "Aucun CV téléversé"}
                           </p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            {profile?.cvUrl ? "Uploaded successfully" : "Not uploaded yet"}
+                            {profile?.cvUrl ? "Téléversé avec succès" : "En attente de téléversement"}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
-                          <Upload className="size-4" />
-                          Replace
-                        </Button>
-                        <Button
-                          disabled={!profile?.cvUrl}
-                          loading={isDeletingCv}
-                          onClick={async () => {
-                            if (!profile?.cvUrl) return;
+                      {hasCv ? (
+                        <div className="flex items-center gap-2">
+                          <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
+                            <Upload className="size-4" />
+                            Replace
+                          </Button>
+                          <Button
+                            loading={isDeletingCv}
+                            onClick={async () => {
+                              if (!profile?.cvUrl) return;
 
-                            setIsDeletingCv(true);
-                            try {
-                              await services.profile.deleteCandidateCv(candidateId);
-                              setProfile((current) => (current ? { ...current, cvUrl: null } : current));
-                              setLastUpload(null);
-                              showToast("success", "CV supprimé");
-                            } catch (error) {
-                              if (error instanceof ProfileSessionExpiredError) {
-                                redirectToLogin("/login?reason=session_expired");
-                                return;
+                              setIsDeletingCv(true);
+                              try {
+                                await services.profile.deleteCandidateCv(candidateId);
+                                setProfile((current) => (current ? { ...current, cvUrl: null } : current));
+                                setLastUpload(null);
+                                showToast("success", "CV supprimé");
+                              } catch (error) {
+                                if (error instanceof ProfileSessionExpiredError) {
+                                  redirectToLogin("/login?reason=session_expired");
+                                  return;
+                                }
+
+                                showToast("error", toProfileMessage(error));
+                              } finally {
+                                setIsDeletingCv(false);
                               }
-
-                              showToast("error", toProfileMessage(error));
-                            } finally {
-                              setIsDeletingCv(false);
-                            }
-                          }}
-                          variant="secondary"
-                        >
-                          <Trash2 className="size-4" />
-                          Remove
+                            }}
+                            variant="danger"
+                          >
+                            <Trash2 className="size-4" />
+                            Remove
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()}>
+                          <Upload className="size-4" />
+                          Télécharger
                         </Button>
-                      </div>
+                      )}
                     </div>
                   </div>
 
@@ -665,11 +669,11 @@ export function CandidateProfilePanel({
                   />
                 </ProfileSection>
 
-                <ProfileSection description="Logout" title="Déconnexion">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      Cette action ferme votre session sur ce navigateur.
-                    </p>
+                <ProfileSection description="Cette action ferme votre session sur ce navigateur." title="Déconnexion">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+                    {/*<p className="text-sm leading-6 text-muted-foreground">*/}
+                    {/*  Cette action ferme votre session sur ce navigateur.*/}
+                    {/*</p>*/}
                     <Button
                       loading={isLogoutLoading}
                       onClick={async () => {
@@ -683,7 +687,7 @@ export function CandidateProfilePanel({
                           setIsLogoutLoading(false);
                         }
                       }}
-                      variant="secondary"
+                      variant="danger"
                     >
                       <LogOut className="h-4 w-4" />
                       Se déconnecter
@@ -1022,8 +1026,7 @@ function CandidateProfileHeader({
         <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="truncate text-xl leading-none font-semibold tracking-tight text-foreground sm:text-[40px]">
-              {candidateIdentity.firstName}
-              <span className="pl-4 uppercase">{candidateIdentity.lastName}</span>
+              {candidateIdentity.fullName}
             </h2>
             <p className="truncate text-sm text-muted-foreground">{candidateIdentity.email}</p>
           </div>
@@ -1178,11 +1181,13 @@ function ProfileSection({
   title: string;
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={["border-t border-[#efe8d3] pt-6", className ?? ""].join(" ")} id={id} {...props}>
+    <section className={["border-t border-[#efe8d3] pt-6 mb-6", className ?? ""].join(" ")} id={id} {...props}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold text-[#1f1f1f]">{title}</h2>
-          <p className="text-sm leading-6 text-[#5b5b5b]">{description}</p>
+          <h3 className="text-lg font-semibold text-[#1f1f1f]">{title}</h3>
+          {description ?
+            <p className="text-sm leading-6 text-[#5b5b5b]">{description}</p>
+          : null}
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>
@@ -1374,7 +1379,7 @@ function LanguageCombobox({
         </div>
       ) : null}
       <p className="text-muted-foreground/70 mt-1 text-xs">
-        L'IA commencera les entretiens dans cette langue et s'adaptera naturellement si vous parlez différemment..
+        L&apos;IA commencera les entretiens dans cette langue et s&apos;adaptera naturellement si vous parlez différemment.
       </p>
       {error ? <p className="mt-1 text-sm font-medium text-danger">{error}</p> : null}
     </div>
