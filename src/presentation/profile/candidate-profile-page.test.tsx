@@ -107,6 +107,15 @@ function createServices(): ApplicationServices {
       linkedInOAuth: vi.fn(),
       login: vi.fn(),
       logout: vi.fn(),
+      updateUser: vi.fn().mockResolvedValue({
+        email: candidateIdentity.email,
+        first_name: candidateIdentity.firstName,
+        id: "candidate-1",
+        last_name: candidateIdentity.lastName,
+        name: candidateIdentity.fullName,
+        role: "candidate",
+        username: candidateIdentity.username,
+      }),
       refreshSession: vi.fn(),
       registerCandidate: vi.fn(),
       requestPasswordReset: vi.fn(),
@@ -160,6 +169,7 @@ describe("CandidateProfilePanel", () => {
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /^profil$/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /correspondance/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /identité & sécurité/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /informations de profil/i })).toBeInTheDocument();
     expect(screen.getByDisplayValue("Ada")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Lovelace")).toBeInTheDocument();
@@ -179,12 +189,48 @@ describe("CandidateProfilePanel", () => {
     await userEvent.click(screen.getByRole("button", { name: /enregistrer les modifications/i }));
 
     await waitFor(() => {
+      expect(services.auth.updateUser).toHaveBeenCalledWith("candidate-1", {
+        first_name: "Ada",
+        last_name: "Lovelace",
+        username: "ada.lovelace",
+      });
       expect(services.profile.updateCandidateProfile).toHaveBeenCalledWith(
         "candidate-1",
         expect.objectContaining({
           cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
           skills: ["product strategy", "ai"],
         }),
+      );
+    });
+
+    await userEvent.click(screen.getByRole("tab", { name: /identité & sécurité/i }));
+    expect(screen.getByRole("heading", { name: /réinitialiser le mot de passe/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /envoyer le lien de réinitialisation/i })).toBeInTheDocument();
+  });
+
+  it("requests a reset link from the dedicated security section", async () => {
+    const services = createServices();
+    render(
+      <CandidateProfilePanel
+        candidateId="candidate-1"
+        candidateIdentity={candidateIdentity}
+        services={services}
+      />,
+    );
+
+    await screen.findByRole("heading", { name: "Ada Lovelace" });
+    await userEvent.click(screen.getByRole("tab", { name: /identité & sécurité/i }));
+    await userEvent.click(screen.getByRole("button", { name: /envoyer le lien de réinitialisation/i }));
+
+    await waitFor(() => {
+      expect(services.auth.requestPasswordReset).toHaveBeenCalledWith({
+        email: candidateIdentity.email,
+      });
+    });
+    expect(services.auth.updateUser).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /un lien de réinitialisation a été envoyé/i,
       );
     });
   });

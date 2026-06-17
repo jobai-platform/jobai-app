@@ -7,6 +7,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import { InvalidTokenError } from "@/domain/auth/auth-errors";
 
@@ -77,6 +78,19 @@ export class FakeAuthRepository implements AuthRepository {
 
   async me(): Promise<AuthSession["user"]> {
     return demoSession.user;
+  }
+
+  async updateUser(userId: string, input: UpdateUserInput): Promise<AuthSession["user"]> {
+    void userId;
+    return {
+      ...demoSession.user,
+      username: input.username ?? demoSession.user.username,
+      first_name: input.first_name ?? demoSession.user.first_name,
+      last_name: input.last_name ?? demoSession.user.last_name,
+      name: [input.first_name ?? demoSession.user.first_name, input.last_name ?? demoSession.user.last_name]
+        .filter(Boolean)
+        .join(" "),
+    };
   }
 
   async linkedInOAuthCallback(

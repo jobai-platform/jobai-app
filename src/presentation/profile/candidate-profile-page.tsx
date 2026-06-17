@@ -27,6 +27,7 @@ import type {
   CandidateProfileInput,
   RemotePreference,
 } from "@/domain/profile/candidate-profile";
+import type { UpdateUserInput } from "@/domain/auth/auth-repository";
 import {
   ProfileError,
   ProfileNotFoundError,
@@ -38,6 +39,7 @@ import { Badge, Button, Input, StatusChip, Tabs, TabsList, TabsTrigger } from "@
 import { showToast } from "@/shared/ui/toast";
 import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
+import { ChangePasswordForm } from "./change-password-form";
 
 const remotePreferenceLabels: Record<RemotePreference, string> = {
   remote: "Télétravail",
@@ -116,7 +118,7 @@ const emptyProfileFormValues: ProfileFormValues = {
 const profileTabItems = [
   { href: "#profile", label: "Profil" },
   { href: "#match-profile", label: "Correspondance" },
-  { href: "#identity-security", label: "Identité" },
+  { href: "#identity-security", label: "Identité & Sécurité" },
   { href: "#communications", label: "Communications" },
   { href: "#availability", label: "Disponibilité" },
   { href: "#legal", label: "Légal" },
@@ -178,6 +180,7 @@ export function CandidateProfilePanel({
   const router = useRouter();
   const redirectToLogin = router.replace;
   const [activeTab, setActiveTab] = useState<(typeof profileTabItems)[number]["href"]>("#profile");
+  const [editableCandidateIdentity, setEditableCandidateIdentity] = useState(candidateIdentity);
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [analysisSummary, setAnalysisSummary] = useState<CandidateAnalysisSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -355,7 +358,7 @@ export function CandidateProfilePanel({
     <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
       <div className="space-y-0">
         <CandidateProfileHeader
-          candidateIdentity={candidateIdentity}
+          candidateIdentity={editableCandidateIdentity}
           identitySummary={profileIdentitySummary}
           joinedSummary={profileJoinedSummary}
           locationSummary={profileLocationSummary}
@@ -394,9 +397,12 @@ export function CandidateProfilePanel({
                     const updated = await services.profile.updateCandidateProfile(
                       candidateId,
                       toProfileInput(values, profile.cvUrl),
-                    );
+                      );
+                    const updatedIdentity = await services.auth.updateUser(candidateId, toUserInput(values));
                     setProfile(updated);
-                    reset(toFormValues(updated, candidateIdentity));
+                    const nextIdentity = createCandidateIdentity(updatedIdentity);
+                    setEditableCandidateIdentity(nextIdentity);
+                    reset(toFormValues(updated, nextIdentity));
                     showToast("success", "Profil candidat mis à jour");
                   } catch (error) {
                     if (error instanceof ProfileSessionExpiredError) {
@@ -793,8 +799,12 @@ export function CandidateProfilePanel({
 
             {activeTab === "#identity-security" ? (
               <section id="identity-security" className="space-y-6 scroll-mt-24">
+              <ProfileSection description="Sovrum envoie un lien de réinitialisation vers ton email." title="Réinitialiser le mot de passe">
+                <ChangePasswordForm auth={services.auth} email={candidateEmail} />
+              </ProfileSection>
+
               <ProfileSection description="Ce que la plateforme sait et protège." title="Identité et sécurité">
-                <div className="space-y-3">
+                <div className="mb-4 space-y-3">
                   <KeyValueRow label="Session" value="Active" />
                   <KeyValueRow label="Email" value={candidateEmail} />
                   <KeyValueRow label="Protection" value="Les données transitent par le backend Sovrum" />
@@ -1492,6 +1502,14 @@ function toProfileInput(values: ProfileFormValues, cvUrl: string | null): Candid
     remotePreference: values.remotePreference,
     bio: values.bio.trim(),
     cvUrl,
+  };
+}
+
+function toUserInput(values: ProfileFormValues): UpdateUserInput {
+  return {
+    first_name: values.firstName.trim(),
+    last_name: values.lastName.trim(),
+    username: values.username.trim(),
   };
 }
 

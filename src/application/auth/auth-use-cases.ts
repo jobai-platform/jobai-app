@@ -3,6 +3,7 @@ import type {
   AuthRepository,
   LoginCredentials,
   RegisterCandidateInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
@@ -124,6 +125,17 @@ export function createAuthUseCases(
       }
     },
     getCurrentSession: async () => sessionStore.getSession(),
+    updateUser: async (userId: string, input: UpdateUserInput) => {
+      const updatedUser = await authRepository.updateUser(userId, input);
+      const session = sessionStore.getSession();
+      if (session && session.user.id === userId) {
+        sessionStore.saveSession({
+          ...session,
+          user: updatedUser,
+        });
+      }
+      return updatedUser;
+    },
     startLinkedInOAuth: async (input: { state: string }) => {
       const parsed = linkedInOAuthStartSchema.parse(input);
       sessionStore.saveOAuthState(parsed.state);

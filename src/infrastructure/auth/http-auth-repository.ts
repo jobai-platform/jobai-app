@@ -21,6 +21,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession, AuthUser } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
@@ -172,6 +173,15 @@ export class HttpAuthRepository implements AuthRepository {
   async me(): Promise<AuthUser> {
     try {
       const response = await this.client.get<AuthUser>("/users/me");
+      return response.data;
+    } catch (error) {
+      throw toAuthError(error);
+    }
+  }
+
+  async updateUser(userId: string, input: UpdateUserInput): Promise<AuthUser> {
+    try {
+      const response = await this.client.patch<AuthUser>(`/users/${userId}`, input);
       return response.data;
     } catch (error) {
       throw toAuthError(error);

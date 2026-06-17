@@ -9,6 +9,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
@@ -22,6 +23,7 @@ class FakeAuthRepository implements AuthRepository {
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
   linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
   me = vi.fn<() => Promise<AuthSession["user"]>>();
+  updateUser = vi.fn<(userId: string, input: UpdateUserInput) => Promise<AuthSession["user"]>>();
 }
 
 class FakeSessionStore implements SessionStore {
@@ -228,6 +230,41 @@ describe("createAuthUseCases", () => {
 
       expect(store.getSession()).toBeNull();
       expect(authSyncPublisher.publish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateUser", () => {
+    it("delegates to the repository and refreshes the stored session user", async () => {
+      store.saveSession(mockSession);
+      const updatedUser = {
+        ...mockSession.user,
+        email: mockSession.user.email,
+        id: mockSession.user.id,
+        name: "Updated User",
+        first_name: "Updated",
+        last_name: "User",
+        username: "updated-user",
+        role: mockSession.user.role,
+      };
+      repository.updateUser.mockResolvedValue(updatedUser);
+
+      await expect(
+        services.updateUser("candidate-1", {
+          first_name: "Updated",
+          last_name: "User",
+          username: "updated-user",
+        }),
+      ).resolves.toEqual(updatedUser);
+
+      expect(repository.updateUser).toHaveBeenCalledWith("candidate-1", {
+        first_name: "Updated",
+        last_name: "User",
+        username: "updated-user",
+      });
+      expect(store.getSession()).toEqual({
+        ...mockSession,
+        user: updatedUser,
+      });
     });
   });
 

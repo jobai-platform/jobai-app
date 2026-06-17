@@ -26,6 +26,7 @@ function mockServices() {
       linkedInOAuth: vi.fn(),
       login: vi.fn(),
       logout: vi.fn(),
+      updateUser: vi.fn(),
       refreshSession: vi.fn(),
       registerCandidate,
       requestPasswordReset: vi.fn(),
