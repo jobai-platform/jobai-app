@@ -4,10 +4,9 @@ import { cn } from "@/shared/lib/cn";
 type CardVariant = "default" | "elevated" | "interactive";
 
 const cardVariants: Record<CardVariant, string> = {
-  default: "border-border bg-card shadow-panel",
-  elevated: "border-primary/10 bg-card shadow-panel",
-  interactive:
-    "border-border bg-card shadow-panel transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-control",
+  default: "border-border bg-card",
+  elevated: "border-primary/10 bg-card",
+  interactive: "border-border bg-card transition hover:border-primary/35",
 };
 
 export function Card({

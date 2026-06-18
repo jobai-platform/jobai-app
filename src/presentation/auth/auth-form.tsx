@@ -281,7 +281,7 @@ function PasswordToggleButton({
   return (
     <button
       aria-label={label}
-      className="flex h-9 w-9 items-center justify-center rounded-full text-[#606060] transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+      className="flex h-9 w-9 items-center justify-center rounded-full text-[#606060] transition hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       onClick={onToggle}
       type="button"
     >

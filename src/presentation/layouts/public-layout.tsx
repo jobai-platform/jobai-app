@@ -27,10 +27,10 @@ export function PublicLayout({
               <span className="text-2xl font-semibold tracking-normal">Sovrum</span>
             </Link>
             <nav aria-label="Navigation principale" className="hidden items-center gap-8 text-sm font-semibold text-white/88 md:flex">
-              <Link className="inline-flex items-center gap-1 transition hover:text-white" href="/app/search-agent">
+              <Link className="inline-flex items-center gap-1 transition hover:text-white" href="/search-agent">
                 Plateforme <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
-              <Link className="transition hover:text-white" href="/app/profile">
+              <Link className="transition hover:text-white" href="/overview">
                 Candidats
               </Link>
               <Link className="inline-flex items-center gap-1 transition hover:text-white" href="/login">

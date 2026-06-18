@@ -9,6 +9,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
@@ -22,6 +23,7 @@ class FakeAuthRepository implements AuthRepository {
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
   linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
   me = vi.fn<() => Promise<AuthSession["user"]>>();
+  updateUser = vi.fn<(userId: string, input: UpdateUserInput) => Promise<AuthSession["user"]>>();
 }
 
 class FakeSessionStore implements SessionStore {
@@ -64,6 +66,9 @@ const mockSession = {
     id: "candidate-1",
     email: "candidate@jobai.ch",
     name: "Candidate",
+    username: "candidate",
+    first_name: "Candidate",
+    last_name: "Example",
     role: "candidate",
   },
 } satisfies AuthSession;
@@ -228,6 +233,41 @@ describe("createAuthUseCases", () => {
     });
   });
 
+  describe("updateUser", () => {
+    it("delegates to the repository and refreshes the stored session user", async () => {
+      store.saveSession(mockSession);
+      const updatedUser = {
+        ...mockSession.user,
+        email: mockSession.user.email,
+        id: mockSession.user.id,
+        name: "Updated User",
+        first_name: "Updated",
+        last_name: "User",
+        username: "updated-user",
+        role: mockSession.user.role,
+      };
+      repository.updateUser.mockResolvedValue(updatedUser);
+
+      await expect(
+        services.updateUser("candidate-1", {
+          first_name: "Updated",
+          last_name: "User",
+          username: "updated-user",
+        }),
+      ).resolves.toEqual(updatedUser);
+
+      expect(repository.updateUser).toHaveBeenCalledWith("candidate-1", {
+        first_name: "Updated",
+        last_name: "User",
+        username: "updated-user",
+      });
+      expect(store.getSession()).toEqual({
+        ...mockSession,
+        user: updatedUser,
+      });
+    });
+  });
+
   describe("password reset", () => {
     it("delegates a valid forgot-password request without touching the session", async () => {
       repository.requestPasswordReset.mockResolvedValue();
@@ -345,6 +385,17 @@ describe("createAuthUseCases", () => {
       expect(result).toBeNull();
       expect(store.getSession()).toBeNull();
       expect(repository.me).not.toHaveBeenCalled();
+    });
+
+    it("keeps the current session when backend validation fails for a non-auth reason", async () => {
+      store.saveSession(mockSession);
+      repository.me.mockRejectedValue(new Error("backend unavailable"));
+
+      const result = await services.bootSession();
+
+      expect(result).toEqual(mockSession.user);
+      expect(store.getSession()).toEqual(mockSession);
+      expect(repository.refresh).not.toHaveBeenCalled();
     });
   });
 

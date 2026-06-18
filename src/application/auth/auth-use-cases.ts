@@ -3,6 +3,7 @@ import type {
   AuthRepository,
   LoginCredentials,
   RegisterCandidateInput,
+  UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
@@ -105,18 +106,36 @@ export function createAuthUseCases(
         if (session.accessToken) {
           const user = await authRepository.me();
           sessionStore.saveSession({ ...session, user });
+          console.log('Session User', user);
           return user;
         }
+
+        console.log(`Session Access Token: ${session.accessToken}`);
 
         const refreshedSession = await authRepository.refresh(session.refreshToken);
         sessionStore.saveSession(refreshedSession);
         return refreshedSession.user;
-      } catch {
-        sessionStore.clearSession();
-        return null;
+      } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          sessionStore.clearSession();
+          return null;
+        }
+
+        return session.user;
       }
     },
     getCurrentSession: async () => sessionStore.getSession(),
+    updateUser: async (userId: string, input: UpdateUserInput) => {
+      const updatedUser = await authRepository.updateUser(userId, input);
+      const session = sessionStore.getSession();
+      if (session && session.user.id === userId) {
+        sessionStore.saveSession({
+          ...session,
+          user: updatedUser,
+        });
+      }
+      return updatedUser;
+    },
     startLinkedInOAuth: async (input: { state: string }) => {
       const parsed = linkedInOAuthStartSchema.parse(input);
       sessionStore.saveOAuthState(parsed.state);

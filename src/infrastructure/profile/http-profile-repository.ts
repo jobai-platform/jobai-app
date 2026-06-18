@@ -154,8 +154,12 @@ export class HttpProfileRepository implements ProfileRepository {
           const headers = AxiosHeaders.from(config.headers);
           headers.set("Authorization", `Bearer ${accessToken}`);
           config.headers = headers;
-          return this.client.request(config);
-        } catch {
+          return await this.client.request(config);
+        } catch (retryError) {
+          if (axios.isAxiosError(retryError) && retryError.response?.status === 401) {
+            throw new ProfileError("Impossible de synchroniser le profil candidat");
+          }
+
           throw new ProfileSessionExpiredError();
         }
       },

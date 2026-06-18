@@ -17,11 +17,14 @@ export type ApplicationServices = ReturnType<typeof createApplicationServices>;
 
 export function createApplicationServices() {
   const sessionStore = new BrowserSessionStore();
-  const useHttpRepositories = env.apiBaseUrl && env.authRepository === "http";
+  const forceFakeAuth =
+    process.env.PLAYWRIGHT_FAKE_AUTH === "1" || process.env.NEXT_PUBLIC_E2E_FAKE_AUTH === "1";
+  const useHttpRepositories = !forceFakeAuth && Boolean(env.apiBaseUrl && env.authRepository !== "fake");
+  const useHttpProfileRepository = !forceFakeAuth && Boolean(env.apiBaseUrl);
   const authRepository = useHttpRepositories
     ? new HttpAuthRepository({ sessionStore })
     : new FakeAuthRepository();
-  const profileRepository = useHttpRepositories
+  const profileRepository = useHttpProfileRepository
     ? new HttpProfileRepository({
         sessionStore,
         refreshSession: async () => {

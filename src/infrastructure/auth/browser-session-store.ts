@@ -6,7 +6,7 @@ const SESSION_KEY = "sovrum.auth.session";
 const OAUTH_STATE_KEY = "sovrum.auth.oauthState";
 const LEGACY_OAUTH_STATE_KEY = "state";
 
-type StoredSession = Omit<AuthSession, "accessToken">;
+type StoredSession = AuthSession;
 
 let memoryAccessToken: string | null = null;
 let memorySession: AuthSession | null = null;
@@ -29,7 +29,7 @@ export class BrowserSessionStore implements SessionStore {
   saveSession(session: AuthSession) {
     memoryAccessToken = session.accessToken;
     memorySession = session;
-    this.storage?.setItem(SESSION_KEY, JSON.stringify(toStoredSession(session)));
+    this.storage?.setItem(SESSION_KEY, JSON.stringify(session));
     this.setSessionMarker();
   }
 
@@ -43,19 +43,25 @@ export class BrowserSessionStore implements SessionStore {
   getSession() {
     const rawSession = this.storage?.getItem(SESSION_KEY);
     if (!rawSession) {
+      if (memorySession) {
+        this.setSessionMarker();
+      }
+
       return memorySession;
     }
 
     try {
       const storedSession = JSON.parse(rawSession) as StoredSession | AuthSession;
       if ("accessToken" in storedSession) {
-        this.storage?.setItem(SESSION_KEY, JSON.stringify(toStoredSession(storedSession)));
+        this.storage?.setItem(SESSION_KEY, JSON.stringify(storedSession));
       }
 
       memorySession = {
         ...storedSession,
-        accessToken: memoryAccessToken ?? "",
+        accessToken: storedSession.accessToken || memoryAccessToken || "",
       };
+      memoryAccessToken = memorySession.accessToken;
+      this.setSessionMarker();
       return memorySession;
     } catch {
       this.clearSession();
@@ -105,10 +111,4 @@ export class BrowserSessionStore implements SessionStore {
 
     document.cookie = `${SESSION_MARKER_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
   }
-}
-
-function toStoredSession(session: AuthSession): StoredSession {
-  const { accessToken, ...storedSession } = session;
-  void accessToken;
-  return storedSession;
 }

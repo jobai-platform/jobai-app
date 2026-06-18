@@ -20,7 +20,7 @@ export function LinkedInButton({
     <button
       className={
         className ??
-        "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-primary bg-primary px-4 text-[14.5px] font-medium tracking-[-0.01em] text-[#fffff0] transition hover:bg-white hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+        "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-primary bg-primary px-4 text-[14.5px] font-medium tracking-[-0.01em] text-[#fffff0] transition hover:bg-white hover:text-primary focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       }
       onClick={() => {
         const state = createState();

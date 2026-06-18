@@ -10,6 +10,9 @@ const session = {
     id: "candidate-1",
     email: "candidate@sovrum.ch",
     name: "Candidate",
+    username: "candidate",
+    first_name: "Candidate",
+    last_name: "Example",
     role: "candidate",
     plan: "freemium",
   },
@@ -32,36 +35,33 @@ describe("BrowserSessionStore", () => {
     expect(window.sessionStorage.getItem("sovrum.auth.session")).toBeNull();
   });
 
-  it("saves a session without persisting the access token", () => {
+  it("saves a session with the access token persisted", () => {
     const store = new BrowserSessionStore();
 
     store.saveSession(session);
 
     expect(store.getAccessToken()).toBe("access-token");
     expect(store.getSession()).toEqual(session);
-    expect(window.sessionStorage.getItem("sovrum.auth.session")).not.toContain(
-      "access-token",
-    );
     expect(JSON.parse(window.sessionStorage.getItem("sovrum.auth.session") ?? "{}")).toEqual({
+      accessToken: "access-token",
       refreshToken: "refresh-token",
       user: session.user,
     });
     expect(document.cookie).toContain(`${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}`);
   });
 
-  it("does not restore a legacy persisted access token from storage", () => {
+  it("restores a persisted access token from storage", () => {
     window.sessionStorage.setItem("sovrum.auth.session", JSON.stringify(session));
     const store = new BrowserSessionStore();
 
     expect(store.getSession()).toEqual({
+      accessToken: "access-token",
       refreshToken: "refresh-token",
       user: session.user,
-      accessToken: "",
     });
-    expect(store.getAccessToken()).toBeNull();
-    expect(window.sessionStorage.getItem("sovrum.auth.session")).not.toContain(
-      "access-token",
-    );
+    expect(store.getAccessToken()).toBe("access-token");
+    expect(window.sessionStorage.getItem("sovrum.auth.session")).toContain("access-token");
+    expect(document.cookie).toContain(`${SESSION_MARKER_COOKIE}=${SESSION_MARKER_VALUE}`);
   });
 
   it("clears session and OAuth state", () => {

@@ -139,6 +139,11 @@ const jobRequestCards = [
   },
 ];
 
+const demoCardBaseClassName =
+  "group flex h-full min-h-[204px] flex-col rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] p-5 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
+
+const demoCardMetaClassName = "text-[12px] font-medium text-[#6c6a61]";
+
 const workflow = [
   {
     title: "Clarifier le profil",
@@ -253,7 +258,7 @@ export function HomePage() {
                 <div className="absolute right-2 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-primary" />
               </div>
 
-              <div className="relative overflow-hidden rounded-[16px] border border-[#d7d2ba] bg-[#fbfaed] text-[#0b1020] shadow-[rgba(96,96,96,0.22)_1.5px_-1.5px_3px_inset,rgba(0,6,183,0.28)_4px_9px_20px]">
+              <div className="relative overflow-hidden rounded-[16px] border border-[#d7d2ba] bg-[#fbfaed] text-[#0b1020]">
                 <div className="flex items-center justify-between bg-primary px-3 py-1.5">
                   <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#fbfaed]">
                     Candidat
@@ -386,7 +391,7 @@ export function HomePage() {
             </Button>
           </div>
 
-          <div className="mt-10 inline-flex max-w-full flex-wrap justify-center overflow-hidden rounded-full border border-white/20 bg-white/10 px-2 py-2 text-xs shadow-2xl backdrop-blur">
+          <div className="mt-10 inline-flex max-w-full flex-wrap justify-center overflow-hidden rounded-full border border-white/20 bg-white/10 px-2 py-2 text-xs backdrop-blur">
             {metrics.map(([label, value]) => (
               <div className="flex items-center gap-2 border-white/20 px-4 py-1.5 [&:not(:last-child)]:border-r" key={label}>
                 <span className="text-white/65">{label}</span>
@@ -414,44 +419,48 @@ export function HomePage() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {jobRequestCards.map((job) => (
               <article
-                className="marketing-job-card group rounded-lg border p-5 transition hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_22px_80px_rgba(0,78,255,0.14)]"
+                className={demoCardBaseClassName}
                 key={`${job.company}-${job.title}`}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="marketing-job-meta flex items-center gap-2">
-                    <BriefcaseBusiness aria-hidden="true" className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-semibold">{job.company}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full border border-[#d7d2ba] bg-[#ece7cf]">
+                      <BriefcaseBusiness aria-hidden="true" className="h-3.5 w-3.5 text-[#6c6a61]" />
+                    </div>
+                    <span className={demoCardMetaClassName}>{job.company}</span>
                   </div>
                   <Link
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-primary opacity-0 transition hover:text-foreground focus:opacity-100 focus-visible:outline-none focus-visible:shadow-focus-ring group-hover:opacity-100"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2454ff] opacity-0 transition-opacity duration-200 hover:text-[#1a1a1a] focus:opacity-100 focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2454ff] focus-visible:outline-offset-2 group-hover:opacity-100"
                     href="/register"
                   >
                     Analyser ce poste
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-                <h2 className="mt-5 text-xl font-bold tracking-normal">{job.title}</h2>
-                <div className="marketing-job-meta mt-3 flex flex-wrap gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
+                <h2 className="mt-5 text-[18px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1a1a1a]">
+                  {job.title}
+                </h2>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6c6a61]">
+                    <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-[#2454ff]" />
                     {job.location}
                   </span>
-                  <span>{job.contract}</span>
+                  <span className="text-[12px] font-medium text-[#6c6a61]">{job.contract}</span>
                 </div>
-                <ul className="marketing-job-detail mt-4 space-y-2 text-sm leading-6">
+                <ul className="mt-4 space-y-2 text-sm leading-6 text-[#6c6a61]">
                   {job.details.map((detail) => (
                     <li className="flex gap-2" key={detail}>
-                      <span className="marketing-job-bullet mt-2 h-1 w-1 shrink-0 rounded-full" />
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#6c6a61]/45" />
                       <span>{detail}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="marketing-job-divider mt-6 flex items-end justify-between gap-4 border-t pt-4">
+                <div className="mt-auto flex items-end justify-between gap-4 border-t border-[#e4dfc9] pt-4">
                   <div>
-                    <p className="marketing-job-note text-xs">Rémunération</p>
-                    <p className="mt-1 font-mono text-lg font-bold">{job.salary}</p>
+                    <p className="text-xs font-medium text-[#a19d92]">Rémunération</p>
+                    <p className="mt-1 font-mono text-[18px] font-bold tracking-[-0.02em] text-[#1a1a1a]">{job.salary}</p>
                   </div>
-                  <p className="marketing-job-note pb-1 text-right text-xs font-semibold">
+                  <p className="pb-1 text-right text-xs font-semibold text-[#6c6a61]">
                     {job.remaining}
                   </p>
                 </div>
@@ -462,7 +471,7 @@ export function HomePage() {
           <div className="mt-10 flex justify-center">
             <Button
               asChild
-              className="h-14 rounded-full bg-[#fbfaed] px-8 text-base text-[#111318] shadow-[0_18px_55px_rgba(0,0,0,0.34)] hover:bg-white"
+              className="h-14 rounded-full bg-[#fbfaed] px-8 text-base text-[#111318] hover:bg-white"
               size="lg"
             >
               <Link href="/register">
@@ -532,7 +541,7 @@ export function HomePage() {
             <div className="relative h-[420px] w-full max-w-[700px] lg:-translate-x-4 xl:-translate-x-8">
               <div className="pointer-events-none absolute left-[68%] top-10 hidden -translate-x-1/2 lg:block" aria-hidden="true">
                 <div className="animate-[howItWorksFloat1_3s_ease-in-out_infinite]">
-                  <div className="w-[170px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318] shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
+                  <div className="w-[170px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318]">
                     <div className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-[#9fe6c4] bg-[#dff6ec] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#18a85a]">
                       <span className="h-1 w-1 rounded-full bg-[#18a85a]" />
                       Compatible
@@ -545,7 +554,7 @@ export function HomePage() {
 
               <div className="pointer-events-none absolute left-1/2 top-[52%] hidden -translate-x-1/2 -translate-y-1/2 lg:block">
                 <div className="animate-[howItWorksFloat2_3.5s_ease-in-out_infinite_0.5s]">
-                  <div className="relative w-[198px] rounded-[14px] border border-[#d7d2ba] bg-[#fbfaed] text-[#0b1020] shadow-[0_24px_90px_rgba(0,0,0,0.26)]">
+                  <div className="relative w-[198px] rounded-[14px] border border-[#d7d2ba] bg-[#fbfaed] text-[#0b1020]">
                     <div className="relative overflow-hidden rounded-[14px]">
                       <div className="flex items-center justify-between bg-primary px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.22em] text-[#fbfaed]">
                         <span>Expert</span>
@@ -635,7 +644,7 @@ export function HomePage() {
 
               <div className="pointer-events-none absolute left-[8%] bottom-10 hidden lg:block" aria-hidden="true">
                 <div className="animate-[howItWorksFloat2_3.5s_ease-in-out_infinite_0.5s]">
-                  <div className="w-[160px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318] shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
+                  <div className="w-[160px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318]">
                     <div className="mb-1.5 flex items-center gap-1.5">
                       <div className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#9fe6c4] bg-[#dff6ec]">
                         <CheckCircle2 aria-hidden="true" className="h-2 w-2 text-success" />
@@ -652,7 +661,7 @@ export function HomePage() {
 
               <div className="pointer-events-none absolute right-[4%] bottom-8 hidden lg:block" aria-hidden="true">
                 <div className="animate-[howItWorksFloat3_2.8s_ease-in-out_infinite_1s]">
-                  <div className="w-[160px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318] shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
+                  <div className="w-[160px] rounded-[10px] border border-[#d7d2ba] bg-[#fbfaed] px-3 py-2.5 text-[#111318]">
                     <div className="mb-1.5 flex items-center gap-1.5">
                       <div className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0050ff]">
                         <Radar aria-hidden="true" className="h-2.5 w-2.5 text-[#fbfaed]" />
@@ -722,7 +731,7 @@ export function HomePage() {
 
           <div className="relative flex flex-1 items-center justify-center py-16 lg:py-20">
             <div className="pointer-events-none absolute left-[9%] top-[24%] hidden lg:block">
-              <div className="jobai-card-float h-[112px] w-[112px] rounded-[24px] bg-[#2a2a2a] shadow-[0_18px_48px_rgba(0,0,0,0.28)]">
+              <div className="jobai-card-float h-[112px] w-[112px] rounded-[24px] bg-[#2a2a2a]">
                 <div className="absolute inset-3 rounded-[20px] bg-[#0c1cff]">
                   <FileCheck2 className="absolute left-4 top-4 h-7 w-7 text-white/85" aria-hidden="true" />
                   <div className="absolute left-4 top-12 h-0.5 w-11 bg-white/25" />
@@ -734,7 +743,7 @@ export function HomePage() {
             </div>
 
             <div className="pointer-events-none absolute right-[9%] top-[24%] hidden lg:block">
-              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3 shadow-[0_18px_48px_rgba(0,0,0,0.28)]">
+              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3">
                 <div className="flex h-[112px] w-[112px] items-center justify-center rounded-[18px] bg-[#0c1cff]">
                   <div className="grid place-items-center rounded-[18px] bg-white/10 p-3 text-center text-white">
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/65">Dec.</span>
@@ -745,7 +754,7 @@ export function HomePage() {
             </div>
 
             <div className="pointer-events-none absolute left-[12%] bottom-[22%] hidden lg:block">
-              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3 shadow-[0_18px_48px_rgba(0,0,0,0.28)]">
+              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3">
                 <div className="flex h-[108px] w-[108px] items-center justify-center rounded-[18px] bg-[#0c1cff]">
                   <div className="relative h-[76px] w-[76px] rounded-[18px] bg-black/35">
                     <CheckCircle2 className="absolute left-3 top-3 h-5 w-5 text-white" aria-hidden="true" />
@@ -760,7 +769,7 @@ export function HomePage() {
             </div>
 
             <div className="pointer-events-none absolute right-[11%] bottom-[22%] hidden lg:block">
-              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3 shadow-[0_18px_48px_rgba(0,0,0,0.28)]">
+              <div className="jobai-card-float rounded-[24px] bg-[#2a2a2a] p-3">
                 <div className="flex h-[108px] w-[108px] items-center justify-center rounded-[18px] bg-[#0c1cff]">
                   <div className="relative h-[76px] w-[76px] rounded-full border border-white/10 bg-black/35">
                     <div className="absolute inset-4 rounded-full border border-white/10" />

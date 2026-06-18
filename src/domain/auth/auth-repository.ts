@@ -45,6 +45,12 @@ export type ResetPasswordInput = {
   password: string;
 };
 
+export type UpdateUserInput = {
+  username?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+};
+
 export interface AuthRepository {
   login(credentials: LoginCredentials): Promise<AuthSession>;
   registerCandidate(input: RegisterCandidateInput): Promise<AuthSession>;
@@ -54,4 +60,5 @@ export interface AuthRepository {
   refresh(refreshToken: string): Promise<AuthSession>;
   linkedInOAuthCallback(input: LinkedInOAuthCallbackInput): Promise<LinkedInOAuthCallbackResult>;
   me(): Promise<AuthUser>;
+  updateUser(userId: string, input: UpdateUserInput): Promise<AuthUser>;
 }

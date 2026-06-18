@@ -26,6 +26,7 @@ function mockServices() {
       linkedInOAuth: vi.fn(),
       login: vi.fn(),
       logout: vi.fn(),
+      updateUser: vi.fn(),
       refreshSession: vi.fn(),
       registerCandidate,
       requestPasswordReset: vi.fn(),
@@ -173,7 +174,7 @@ describe("AuthCard register UX", () => {
 
 describe("auth navigation links", () => {
   beforeEach(() => {
-    currentSearchParams = new URLSearchParams("next=/app/profile");
+    currentSearchParams = new URLSearchParams("next=/overview");
   });
 
   it("preserves next on the register link", () => {
@@ -181,7 +182,7 @@ describe("auth navigation links", () => {
 
     expect(screen.getByRole("link", { name: /créer un compte/i })).toHaveAttribute(
       "href",
-      "/register?next=%2Fapp%2Fprofile",
+      "/register?next=%2Foverview",
     );
   });
 
@@ -190,7 +191,7 @@ describe("auth navigation links", () => {
 
     expect(screen.getByRole("link", { name: /se connecter/i })).toHaveAttribute(
       "href",
-      "/login?next=%2Fapp%2Fprofile",
+      "/login?next=%2Foverview",
     );
   });
 });

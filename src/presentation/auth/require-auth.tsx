@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AuthSessionUseCases } from "./use-auth-session";
 import { useAuthSession } from "./use-auth-session";
 
-const PROTECTED_APP_PATH = /^\/app(\/|$)/;
+const PROTECTED_CANDIDATE_PATH = /^\/(overview|profile|search-agent)(\/|$)/;
 
 type RequireAuthProps = {
   children: ReactNode;
@@ -23,7 +23,7 @@ export function RequireAuth({
   const { isLoading, session, sessionExpired } = useAuthSession(authSessionUseCases);
 
   useEffect(() => {
-    if (isLoading || session || !PROTECTED_APP_PATH.test(pathname)) {
+    if (isLoading || session || !PROTECTED_CANDIDATE_PATH.test(pathname)) {
       return;
     }
 
@@ -44,7 +44,7 @@ export function RequireAuth({
     );
   }
 
-  if (!session && PROTECTED_APP_PATH.test(pathname)) {
+  if (!session && PROTECTED_CANDIDATE_PATH.test(pathname)) {
     return null;
   }
 

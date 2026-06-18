@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
             Entre l’email associé à ton espace Sovrum. Si un compte existe, nous enverrons un lien sécurisé.
           </p>
 
-          <div className="mt-8 rounded-[28px] border border-[#ede9dc] bg-[#fffff0] p-6 shadow-[0_24px_80px_rgba(26,26,26,0.08)]">
+          <div className="mt-8 rounded-[28px] border border-[#ede9dc] bg-[#fffff0] p-6">
             <ForgotPasswordForm />
           </div>
         </div>

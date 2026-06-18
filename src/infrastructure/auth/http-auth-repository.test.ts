@@ -47,6 +47,9 @@ const session = {
     id: "candidate-1",
     email: "candidate@jobai.ch",
     name: "Candidate",
+    username: "candidate",
+    first_name: "Candidate",
+    last_name: "Example",
     role: "candidate",
     plan: "freemium",
   },
@@ -222,6 +225,25 @@ describe("HttpAuthRepository", () => {
     expect(mock.history.post[0].url).toBe("/auth/refresh");
     expect(mock.history.post[0].withCredentials).toBe(true);
     expect(mock.history.post[1].url).toBe("/auth/logout");
+  });
+
+  it("patches the current user profile payload", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPatch("/users/candidate-1").reply(200, session.user);
+
+    await expect(
+      repository.updateUser("candidate-1", {
+        first_name: "Updated",
+        last_name: "Candidate",
+        username: "updated-candidate",
+      }),
+    ).resolves.toEqual(session.user);
+
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({
+      first_name: "Updated",
+      last_name: "Candidate",
+      username: "updated-candidate",
+    });
   });
 
   it("refreshes once and replays /users/me after a 401", async () => {

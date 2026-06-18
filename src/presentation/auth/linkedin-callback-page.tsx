@@ -67,7 +67,7 @@ export function LinkedInCallbackPage({
           showToast("success", "Bienvenue, plan Freemium");
         }
 
-        router.replace("/app");
+        router.replace("/overview");
       } catch (error) {
         if (ignore) {
           return;
