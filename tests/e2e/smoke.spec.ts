@@ -56,12 +56,14 @@ test("authenticated users can use the protected candidate shell", async ({ page 
 
   await page.goto("/overview");
 
-  await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /explore/i })).toHaveAttribute(
     "href",
     "/search-agent",
   );
-  await expect(page.getByRole("link", { name: /profil/i })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Profil", exact: true })).toHaveAttribute(
     "href",
     "/profile",
   );

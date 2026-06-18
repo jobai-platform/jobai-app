@@ -33,7 +33,9 @@ test.describe("Sprint 1 auth golden paths", () => {
     await page.getByRole("button", { name: /créer le compte/i }).click();
 
     await expect(page).toHaveURL(/\/overview$/);
-    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i }),
+    ).toBeVisible();
     await expect(page.locator("body")).not.toContainText("fake-session-token");
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });
@@ -48,7 +50,9 @@ test.describe("Sprint 1 auth golden paths", () => {
     await page.getByRole("button", { name: /se connecter/i }).click();
 
     await expect(page).toHaveURL(/\/overview$/);
-    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i }),
+    ).toBeVisible();
   });
 
   test("GP3: Logout redirects to /login", async ({ page }) => {
@@ -60,6 +64,10 @@ test.describe("Sprint 1 auth golden paths", () => {
     await page.getByRole("button", { name: /se connecter/i }).click();
     await expect(page).toHaveURL(/\/overview$/);
 
+    await page.getByRole("button", { name: /candidate avatar/i }).evaluate((element) => {
+      (element as HTMLButtonElement).click();
+    });
+    await expect(page.getByRole("button", { name: /déconnexion/i })).toBeVisible();
     await page.getByRole("button", { name: /déconnexion/i }).click();
 
     await expect(page).toHaveURL(/\/login$/);
@@ -77,7 +85,9 @@ test.describe("Sprint 1 auth golden paths", () => {
     await page.getByRole("button", { name: /se connecter/i }).click();
 
     await expect(page).toHaveURL(/\/overview$/);
-    await expect(page.getByRole("heading", { name: /complète ton profil/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i }),
+    ).toBeVisible();
   });
 
   test("GP5: LinkedIn OAuth happy path redirects to overview with Freemium toast", async ({ page }) => {
@@ -89,7 +99,9 @@ test.describe("Sprint 1 auth golden paths", () => {
 
     await page.goto("/auth/linkedin/callback?code=new-linkedin-user&state=linkedin-state");
 
-    await expect(page).toHaveURL(/\/overview$/);
+    await expect(
+      page.getByRole("heading", { name: /opportunités actives, invitations et soumissions/i }),
+    ).toBeVisible();
     await expect(page.getByText("Bienvenue, plan Freemium")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.cookie)).not.toContain("refresh_token");
   });
