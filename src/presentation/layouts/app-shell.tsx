@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -22,10 +21,12 @@ import {
 } from "lucide-react";
 import { createApplicationServices } from "@/shared/api/composition-root";
 import { useTheme } from "@/shared/theme/theme-provider";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 type SessionUser = {
   name: string;
   email: string;
+  avatarUrl?: string | null;
 };
 
 type NavItem = {
@@ -70,12 +71,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     let active = true;
 
     void createApplicationServices()
-      .auth.getCurrentSession()
-      .then((session) => {
-        if (!active || !session) return;
+      .auth.bootSession()
+      .then((user) => {
+        if (!active || !user) return;
         setSessionUser({
-          email: session.user.email,
-          name: session.user.name,
+          email: user.email,
+          name:
+            [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+            user.name ||
+            user.username ||
+            user.email,
+          avatarUrl: user.avatar_url,
         });
       })
       .catch(() => {
@@ -192,17 +198,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
 
             <button
+              aria-label="Candidate avatar"
               className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-transparent bg-transparent p-0 text-[#a1a1a1] shadow-none transition-colors hover:border-primary hover:bg-accent"
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
             >
-              <Image
-                alt="Candidate avatar"
-                className="h-full w-full rounded-full object-cover"
-                height={32}
-                src="/avatar-test.jpg"
-                width={32}
-              />
+              <UserAvatar alt="Candidate avatar" name={sessionUser?.name ?? "Candidate Sovrum"} size="sm" src={sessionUser?.avatarUrl} />
             </button>
           </div>
 
@@ -215,7 +216,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <div className="flex items-center space-x-3">
                     <span className="relative flex h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                      <Image alt={sessionUser?.name ?? "Candidate Sovrum"} className="aspect-square h-full w-full object-cover" height={32} src="/avatar-test.jpg" width={32} />
+                      <UserAvatar
+                        alt={`${sessionUser?.name ?? "Candidate Sovrum"} avatar`}
+                        name={sessionUser?.name ?? "Candidate Sovrum"}
+                        size="sm"
+                        src={sessionUser?.avatarUrl}
+                      />
                     </span>
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm leading-none font-medium">{sessionUser?.name ?? "Candidate Sovrum"}</p>

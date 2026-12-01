@@ -96,6 +96,7 @@ const candidateIdentity = {
   firstName: "Ada",
   fullName: "Ada Lovelace",
   lastName: "Lovelace",
+  plan: "freemium",
   username: "ada",
 } as const;
 
@@ -138,6 +139,20 @@ function createServices(): ApplicationServices {
       getCandidateAnalysisSummary: vi.fn().mockResolvedValue(analysisSummary),
       indexCandidateProfile: vi.fn().mockResolvedValue(undefined),
     },
+    billing: {
+      getOverview: vi.fn().mockResolvedValue({
+        invoices: [],
+        profile: { paymentMethod: null },
+        subscription: {
+          amount: 0,
+          cancelAtPeriodEnd: false,
+          currency: "chf",
+          currentPeriodEnd: null,
+          plan: "freemium",
+          status: "active",
+        },
+      }),
+    },
     searchAgent: {
       getActiveSearchAgent: vi.fn(),
     },
@@ -168,6 +183,7 @@ describe("CandidateProfilePanel", () => {
 
     expect(await screen.findByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /^profil$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /souscription/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /correspondance/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /identité & sécurité/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /informations de profil/i })).toBeInTheDocument();
@@ -202,6 +218,11 @@ describe("CandidateProfilePanel", () => {
         }),
       );
     });
+
+    await userEvent.click(screen.getByRole("tab", { name: /souscription/i }));
+    expect(screen.getByRole("heading", { name: /table de souscription/i })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Freemium" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "CHF 0.00" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("tab", { name: /identité & sécurité/i }));
     expect(screen.getByRole("heading", { name: /réinitialiser le mot de passe/i })).toBeInTheDocument();

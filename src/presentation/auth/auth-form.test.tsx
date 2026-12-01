@@ -41,6 +41,7 @@ function mockServices() {
       startLinkedInOAuth: vi.fn(),
     },
     profile: {} as ReturnType<typeof createApplicationServices>["profile"],
+    billing: {} as ReturnType<typeof createApplicationServices>["billing"],
     analysis: {} as ReturnType<typeof createApplicationServices>["analysis"],
     searchAgent: {} as ReturnType<typeof createApplicationServices>["searchAgent"],
   });

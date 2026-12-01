@@ -1,13 +1,13 @@
 ---
 name: component
-description: "Créer un composant Sovrum avec sa Storybook story et son test Vitest Use when the user invokes /component or asks for this workflow."
+description: Créer un composant React Sovrum avec story Storybook, états accessibles et tests Vitest.
 metadata:
   source: "frontend-app/.claude/commands/component.md"
   migratedFrom: "claude"
   kind: "command"
 ---
 
-# Component
+# Composant Sovrum
 
 Codex port of Claude command `frontend-app/.claude/commands/component.md`.
 
@@ -21,7 +21,7 @@ Codex adaptation rules:
 
 ---
 
-@../../UBIQUITOUS_LANGUAGE.md
+Lire `../../../../UBIQUITOUS_LANGUAGE.md`, `AGENTS.md`, les primitives de `src/shared/ui/` et les tokens réellement définis dans le projet avant de choisir une implémentation.
 
 Composant : $ARGUMENTS
 
@@ -63,6 +63,11 @@ Contenu obligatoire :
 - État loading / error / empty / success
 - Accessibilité WCAG 2.1 AA (aria-labels, focus visible)
 - Utilise les tokens CSS variables (pas de couleurs hardcodées)
+
+Règles supplémentaires :
+- Aucun appel Axios, fetch ou Ollama dans le composant ; utiliser un hook ou un use case.
+- Réutiliser les primitives existantes et respecter le focus clavier, les labels et les messages d'état.
+- Utiliser `Sovrum` dans le copy visible.
 
 ### 2. Story Storybook ($ARGUMENTS.stories.tsx)
 
