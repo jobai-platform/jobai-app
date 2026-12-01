@@ -9,6 +9,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UploadAvatarInput,
   UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession } from "@/domain/auth/auth-session";
@@ -23,6 +24,8 @@ class FakeAuthRepository implements AuthRepository {
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
   linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
   me = vi.fn<() => Promise<AuthSession["user"]>>();
+  getAvatar = vi.fn<(userId: string) => Promise<null>>();
+  uploadAvatar = vi.fn<(input: UploadAvatarInput) => Promise<AuthSession["user"]>>();
   updateUser = vi.fn<(userId: string, input: UpdateUserInput) => Promise<AuthSession["user"]>>();
 }
 
@@ -265,6 +268,25 @@ describe("createAuthUseCases", () => {
         ...mockSession,
         user: updatedUser,
       });
+    });
+  });
+
+  describe("uploadAvatar", () => {
+    it("refreshes and stores the user returned after avatar upload", async () => {
+      store.saveSession(mockSession);
+      const updatedUser = { ...mockSession.user, avatar_url: "/api/v1/users/candidate-1/avatar" };
+      repository.uploadAvatar.mockResolvedValue(updatedUser);
+
+      await expect(
+        services.uploadAvatar({
+          contentType: "image/png",
+          data: new Uint8Array([1, 2, 3]),
+          filename: "avatar.png",
+        }),
+      ).resolves.toEqual(updatedUser);
+
+      expect(repository.uploadAvatar).toHaveBeenCalledOnce();
+      expect(store.getSession()).toEqual({ ...mockSession, user: updatedUser });
     });
   });
 

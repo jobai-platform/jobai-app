@@ -3,23 +3,28 @@
 import * as React from "react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronsUpDown,
+  CalendarClock,
   FileText,
   Info,
   LogOut,
+  CreditCard,
+  History,
   RefreshCcw,
+  Repeat2,
   Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
 import { z } from "zod";
 import { AnalysisNotReadyError, AnalysisSessionExpiredError } from "@/domain/analysis/analysis-errors";
+import { ForbiddenError, SessionExpiredError } from "@/domain/auth/auth-errors";
+import type { BillingOverview } from "@/domain/billing/billing-overview";
 import type { CandidateAnalysisSummary } from "@/application/analysis/analysis-use-cases";
 import type {
   CandidateCvUploadResult,
@@ -30,6 +35,7 @@ import type {
 import type { UpdateUserInput } from "@/domain/auth/auth-repository";
 import {
   ProfileError,
+  ProfileAccessDeniedError,
   ProfileNotFoundError,
   ProfileSessionExpiredError,
   ProfileValidationError,
@@ -37,8 +43,10 @@ import {
 import { createApplicationServices, type ApplicationServices } from "@/shared/api/composition-root";
 import { Badge, Button, Input, StatusChip, Tabs, TabsList, TabsTrigger } from "@/shared/ui";
 import { showToast } from "@/shared/ui/toast";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
+import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { ChangePasswordForm } from "./change-password-form";
 
 const remotePreferenceLabels: Record<RemotePreference, string> = {
@@ -94,9 +102,11 @@ const profileFormSchema = z
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 type CandidateIdentity = {
   email: string;
+  avatarUrl?: string | null;
   firstName: string;
   fullName: string;
   lastName: string;
+  plan?: string | null;
   username: string;
 };
 
@@ -117,6 +127,7 @@ const emptyProfileFormValues: ProfileFormValues = {
 
 const profileTabItems = [
   { href: "#profile", label: "Profil" },
+  { href: "#subscription", label: "Souscription" },
   { href: "#match-profile", label: "Correspondance" },
   { href: "#identity-security", label: "Identité & Sécurité" },
   { href: "#communications", label: "Communications" },
@@ -126,6 +137,7 @@ const profileTabItems = [
 ] as const;
 
 export function CandidateProfilePage() {
+  const router = useRouter();
   const servicesRef = useRef<ApplicationServices | null>(null);
   const authSessionUseCasesRef = useRef<AuthSessionUseCases | null>(null);
 
@@ -142,10 +154,61 @@ export function CandidateProfilePage() {
   }
 
   const { session, isLoading: isSessionLoading } = useAuthSession(authSessionUseCasesRef.current);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+  const [avatarPreviewError, setAvatarPreviewError] = useState<string | null>(null);
+  const avatarObjectUrlRef = useRef<string | null>(null);
   const candidateIdentity = useMemo(
     () => (session ? createCandidateIdentity(session.user) : null),
     [session],
   );
+
+  useEffect(() => {
+    let active = true;
+    revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+    avatarObjectUrlRef.current = null;
+
+    if (!session?.user.avatar_url) {
+      setAvatarPreviewUrl(null);
+      setAvatarPreviewError(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    void servicesRef.current!.auth
+      .getAvatar(session.user.id)
+      .then((asset) => {
+        if (!active) {
+          if (asset) revokeProtectedAssetUrl(createProtectedAssetUrl(asset));
+          return;
+        }
+
+        const nextUrl = asset ? createProtectedAssetUrl(asset) : null;
+        avatarObjectUrlRef.current = nextUrl;
+        setAvatarPreviewUrl(nextUrl);
+        setAvatarPreviewError(null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof SessionExpiredError) {
+          router.replace("/login?reason=session_expired");
+          return;
+        }
+        if (error instanceof ForbiddenError) {
+          setAvatarPreviewError(error.message);
+          setAvatarPreviewUrl(null);
+          return;
+        }
+        setAvatarPreviewError(null);
+        setAvatarPreviewUrl(null);
+      });
+
+    return () => {
+      active = false;
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+    };
+  }, [router, session?.user.avatar_url, session?.user.id]);
 
   if (isSessionLoading) {
     return (
@@ -163,6 +226,8 @@ export function CandidateProfilePage() {
     <CandidateProfilePanel
       candidateId={session.user.id}
       candidateIdentity={candidateIdentity!}
+      initialAvatarError={avatarPreviewError}
+      initialAvatarUrl={avatarPreviewUrl}
       services={servicesRef.current}
     />
   );
@@ -171,10 +236,14 @@ export function CandidateProfilePage() {
 export function CandidateProfilePanel({
   candidateId,
   candidateIdentity,
+  initialAvatarError,
+  initialAvatarUrl,
   services,
 }: {
   candidateId: string;
   candidateIdentity: CandidateIdentity;
+  initialAvatarError?: string | null;
+  initialAvatarUrl?: string | null;
   services: ApplicationServices;
 }) {
   const router = useRouter();
@@ -189,15 +258,28 @@ export function CandidateProfilePanel({
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [isDownloadingCv, setIsDownloadingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+  const [billingOverview, setBillingOverview] = useState<BillingOverview | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
   const [lastUpload, setLastUpload] = useState<CandidateCvUploadResult | null>(null);
-  const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState("/avatar-test.jpg");
-  const [profilePictureError, setProfilePictureError] = useState<string | null>(null);
+  const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState(
+    initialAvatarUrl ?? null,
+  );
+  const [profilePictureError, setProfilePictureError] = useState<string | null>(initialAvatarError ?? null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureObjectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!profilePictureObjectUrlRef.current) {
+      setProfilePicturePreviewUrl(initialAvatarUrl ?? null);
+      setProfilePictureError(initialAvatarError ?? null);
+    }
+  }, [initialAvatarError, initialAvatarUrl]);
 
   const {
     formState: { errors, isDirty },
@@ -223,6 +305,7 @@ export function CandidateProfilePanel({
   const profileLocationSummary = profile?.preferredLocations[0] ?? "Non renseignée";
   const profileIdentitySummary = profileIsComplete ? "Verified" : "Pending";
   const profileJoinedSummary = profile ? formatJoinedSummary(profile.createdAt) : "Non disponible";
+  const subscriptionSnapshot = useMemo(() => getSubscriptionSnapshot(billingOverview), [billingOverview]);
   const selectedLanguage = watch("language");
   const candidateEmail = candidateIdentity.email;
 
@@ -262,6 +345,25 @@ export function CandidateProfilePanel({
       active = false;
     };
   }, [candidateId, candidateIdentity, redirectToLogin, reset, services.profile]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadBilling() {
+      setBillingError(null);
+      try {
+        const overview = await services.billing.getOverview();
+        if (active) setBillingOverview(overview);
+      } catch {
+        if (active) setBillingError("Impossible de charger les informations de souscription pour le moment.");
+      }
+    }
+
+    void loadBilling();
+    return () => {
+      active = false;
+    };
+  }, [services.billing]);
 
   useEffect(() => {
     return () => {
@@ -358,6 +460,7 @@ export function CandidateProfilePanel({
     <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
       <div className="space-y-0">
         <CandidateProfileHeader
+          avatarUrl={profilePicturePreviewUrl}
           candidateIdentity={editableCandidateIdentity}
           identitySummary={profileIdentitySummary}
           joinedSummary={profileJoinedSummary}
@@ -472,34 +575,34 @@ export function CandidateProfilePanel({
                   <div className="grid gap-4 lg:grid-cols-[auto,minmax(0,1fr)] lg:items-center">
                     <div className="flex items-center gap-4">
                       <span className="relative flex size-20 shrink-0 overflow-hidden rounded-full border-2 border-primary">
-                        <Image
+                        <UserAvatar
                           alt={`${candidateIdentity.fullName} avatar`}
-                          className="h-full w-full object-cover"
-                          height={80}
-                          unoptimized
+                          className="h-20 w-20"
+                          name={candidateIdentity.fullName}
+                          size="lg"
                           src={profilePicturePreviewUrl}
-                          width={80}
                         />
                       </span>
                     </div>
 
                     <div className="flex space-y-3">
                       <input
-                        accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                         className="sr-only"
                         id="profile-picture-upload"
-                        onChange={(event) => {
+                        onChange={async (event) => {
                           const file = event.target.files?.[0];
                           event.target.value = "";
 
                           if (!file) return;
 
-                          const acceptedTypes = ["image/jpeg", "image/png", "image/gif"];
-                          if (!acceptedTypes.includes(file.type) || file.size > 10 * 1024 * 1024) {
-                            setProfilePictureError("JPG, PNG, or GIF (max 10MB)");
+                          const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
+                          if (!acceptedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+                            setProfilePictureError("JPG, PNG ou WebP (max. 5 Mo)");
                             return;
                           }
 
+                          const previousPreview = profilePicturePreviewUrl;
                           if (profilePictureObjectUrlRef.current) {
                             URL.revokeObjectURL(profilePictureObjectUrlRef.current);
                           }
@@ -508,6 +611,37 @@ export function CandidateProfilePanel({
                           profilePictureObjectUrlRef.current = nextPreview;
                           setProfilePicturePreviewUrl(nextPreview);
                           setProfilePictureError(null);
+
+                          setIsUploadingAvatar(true);
+                          try {
+                            const updatedUser = await services.auth.uploadAvatar({
+                              filename: file.name,
+                              contentType: file.type,
+                              data: new Uint8Array(await file.arrayBuffer()),
+                            });
+                            const nextIdentity = createCandidateIdentity(updatedUser);
+                            const avatarAsset = await services.auth.getAvatar(updatedUser.id);
+                            const nextAvatarUrl = avatarAsset
+                              ? createProtectedAssetUrl(avatarAsset)
+                              : null;
+                            setEditableCandidateIdentity(nextIdentity);
+                            setProfilePicturePreviewUrl(nextAvatarUrl);
+                            if (profilePictureObjectUrlRef.current === nextPreview) {
+                              URL.revokeObjectURL(nextPreview);
+                              profilePictureObjectUrlRef.current = null;
+                            }
+                            profilePictureObjectUrlRef.current = nextAvatarUrl;
+                            showToast("success", "Photo de profil mise à jour");
+                          } catch {
+                            setProfilePicturePreviewUrl(previousPreview);
+                            setProfilePictureError("Impossible de mettre à jour la photo de profil.");
+                            if (profilePictureObjectUrlRef.current === nextPreview) {
+                              URL.revokeObjectURL(nextPreview);
+                              profilePictureObjectUrlRef.current = null;
+                            }
+                          } finally {
+                            setIsUploadingAvatar(false);
+                          }
                         }}
                         ref={profilePictureInputRef}
                         type="file"
@@ -516,13 +650,14 @@ export function CandidateProfilePanel({
                         <Button
                           className="inline-flex items-center cursor-pointer justify-center whitespace-nowrap font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 select-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 rounded-md px-3 text-xs gap-2"
                           onClick={() => profilePictureInputRef.current?.click()}
+                          loading={isUploadingAvatar}
                           type="button"
                           variant="secondary"
                         >
                           <Upload className="h-4 w-4" />
                           Importer une nouvelle image
                         </Button>
-                        <p className="text-xs text-muted-foreground">JPG, PNG, or GIF (max 10MB)</p>
+                        <p className="text-xs text-muted-foreground">JPG, PNG ou WebP (max. 5 Mo)</p>
                       </div>
                       {profilePictureError ? <InlineError>{profilePictureError}</InlineError> : null}
                     </div>
@@ -568,6 +703,43 @@ export function CandidateProfilePanel({
 
                       {hasCv ? (
                         <div className="flex items-center gap-2">
+                          <Button
+                            loading={isDownloadingCv}
+                            onClick={async () => {
+                              setIsDownloadingCv(true);
+                              try {
+                                const asset = await services.profile.downloadCandidateCv(candidateId);
+                                if (!asset) {
+                                  showToast("error", "Le CV est introuvable.");
+                                  return;
+                                }
+
+                                const objectUrl = createProtectedAssetUrl(asset);
+                                const link = document.createElement("a");
+                                link.href = objectUrl;
+                                link.download = asset.filename ?? "cv";
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                revokeProtectedAssetUrl(objectUrl);
+                              } catch (error) {
+                                if (error instanceof ProfileSessionExpiredError) {
+                                  redirectToLogin("/login?reason=session_expired");
+                                  return;
+                                }
+                                if (error instanceof ProfileAccessDeniedError) {
+                                  showToast("error", error.message);
+                                  return;
+                                }
+                                showToast("error", "Impossible de télécharger le CV.");
+                              } finally {
+                                setIsDownloadingCv(false);
+                              }
+                            }}
+                            variant="secondary"
+                          >
+                            Télécharger
+                          </Button>
                           <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
                             <Upload className="size-4" />
                             Replace
@@ -684,6 +856,150 @@ export function CandidateProfilePanel({
               </form>
             </section>
               </div>
+            ) : null}
+
+            {activeTab === "#subscription" ? (
+              <section id="subscription" className="space-y-6 scroll-mt-24">
+                {billingError ? <p className="rounded-2xl border border-[#ffd1d1] bg-[#fff7f7] p-4 text-sm text-[#a52a2a]">{billingError}</p> : null}
+                <div className="rounded-[28px] border border-[#e9ddff] bg-[linear-gradient(135deg,#f6f1ff_0%,#fbfaff_58%,#ffffff_100%)] p-5 shadow-[0_10px_30px_rgba(111,76,255,0.08)] sm:p-6">
+                  <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="min-w-0 space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex h-7 items-center rounded-full border border-[#e0d2ff] bg-[#f0e8ff] px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6f4cff]">
+                          Souscription
+                        </span>
+                        <StatusChip label={subscriptionSnapshot.statusLabel} status={subscriptionSnapshot.status} />
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-[#5f5a73]">Plan actuel</p>
+                        <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+                          <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#1f1f1f] sm:text-[50px]">
+                            {subscriptionSnapshot.price}
+                          </h2>
+                          <span className="pb-1 text-sm font-medium text-[#8d85a8]">{subscriptionSnapshot.cadence}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="blue">{subscriptionSnapshot.planLabel}</Badge>
+                        <Badge tone={subscriptionSnapshot.autoRenew === true ? "green" : "neutral"}>
+                          {subscriptionSnapshot.autoRenew === true
+                            ? "Renouvellement automatique"
+                            : subscriptionSnapshot.autoRenew === false
+                              ? "Renouvellement manuel"
+                              : "Renouvellement indisponible"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2 sm:w-full sm:max-w-[250px]">
+                      <Button
+                        className="h-11 w-full rounded-full border-[#d6c8ff] bg-transparent text-[#3c2ef0] hover:border-[#c2b1ff] hover:bg-[#f3edff] hover:text-[#2d1fd1]"
+                        disabled
+                        variant="secondary"
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        Gestion de la facturation bientôt disponible
+                      </Button>
+                      <Button
+                        className="h-11 w-full rounded-full border-[#d6c8ff] bg-transparent text-[#3c2ef0] hover:border-[#c2b1ff] hover:bg-[#f3edff] hover:text-[#2d1fd1]"
+                        disabled
+                        variant="secondary"
+                      >
+                        <History className="h-4 w-4" />
+                        Historique affiché ci-dessous
+                      </Button>
+                      <Button
+                        className="h-11 w-full rounded-full border-[#ffb0b0] bg-transparent text-[#ff2d2d] hover:border-[#ff9191] hover:bg-[#fff3f3] hover:text-[#ea1d1d]"
+                        disabled
+                        variant="danger"
+                      >
+                        <Repeat2 className="h-4 w-4" />
+                        Annulation bientôt disponible
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 grid gap-3 text-sm text-[#5f5a73] sm:grid-cols-2 xl:grid-cols-3">
+                    <SubscriptionMetaCard
+                      icon={<CalendarClock className="h-4 w-4" />}
+                      label="Prochain paiement"
+                      value={subscriptionSnapshot.nextPayment}
+                    />
+                    <SubscriptionMetaCard
+                      icon={<CreditCard className="h-4 w-4" />}
+                      label="Moyen de paiement"
+                      value={subscriptionSnapshot.paymentMethod}
+                    />
+                    <SubscriptionMetaCard
+                      icon={<Repeat2 className="h-4 w-4" />}
+                      label="Renouvellement"
+                      value={
+                        subscriptionSnapshot.autoRenew === null
+                          ? "Inconnu"
+                          : subscriptionSnapshot.autoRenew
+                            ? "Activé"
+                            : "Désactivé"
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)]">
+                  <ProfileSection
+                    description="Vue structurée des champs de facturation reliés au compte candidat."
+                    title="Table de souscription"
+                  >
+                    <div className="overflow-hidden rounded-2xl border border-[#e9ddff] bg-white">
+                      <table className="w-full border-collapse text-left">
+                        <thead className="bg-[#f7f3ff]">
+                          <tr className="text-xs uppercase tracking-[0.14em] text-[#7a6f9d]">
+                            <th className="px-4 py-3 font-semibold">Champ</th>
+                            <th className="px-4 py-3 font-semibold">Valeur</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#f0e9ff]">
+                          {subscriptionSnapshot.details.map((row) => (
+                            <tr key={row.label}>
+                              <td className="px-4 py-3 text-sm font-medium text-[#5d5873]">{row.label}</td>
+                              <td className="px-4 py-3 text-sm text-[#1f1f1f]">{row.value}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </ProfileSection>
+
+                  <ProfileSection
+                    description="Répartition de l’activité de facturation la plus récente."
+                    title="Historique"
+                  >
+                    <div className="space-y-3">
+                      {subscriptionSnapshot.history.length ? (
+                        subscriptionSnapshot.history.map((entry) => (
+                          <div
+                            className="rounded-2xl border border-[#efe7ff] bg-white px-4 py-3 shadow-[0_6px_20px_rgba(111,76,255,0.04)]"
+                            key={entry.label}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="space-y-1">
+                                <p className="text-sm font-semibold text-[#1f1f1f]">{entry.label}</p>
+                                <p className="text-xs text-[#6f6a82]">{entry.subtitle}</p>
+                              </div>
+                              <Badge tone={entry.tone}>{entry.amount}</Badge>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm leading-6 text-[#5b5b5b]">
+                          Aucun historique de facturation n&apos;est disponible pour le moment.
+                        </p>
+                      )}
+                    </div>
+                  </ProfileSection>
+                </div>
+              </section>
             ) : null}
 
             {activeTab === "#match-profile" ? (
@@ -995,11 +1311,13 @@ function SimpleNotice({
 }
 
 function CandidateProfileHeader({
+  avatarUrl,
   candidateIdentity,
   identitySummary,
   joinedSummary,
   locationSummary,
 }: {
+  avatarUrl?: string | null;
   candidateIdentity: CandidateIdentity;
   identitySummary: string;
   joinedSummary: string;
@@ -1009,12 +1327,11 @@ function CandidateProfileHeader({
     <section className="pt-2 sm:pt-4">
       <div className="flex items-start gap-2.5 sm:gap-3.5">
         <span className="relative flex size-11 shrink-0 overflow-hidden rounded-xl sm:size-14">
-          <Image
+          <UserAvatar
             alt={candidateIdentity.fullName}
-            className="aspect-square h-full w-full rounded-xl object-cover"
-            height={56}
-            src="/avatar-test.jpg"
-            width={56}
+            className="h-full w-full rounded-xl"
+            name={candidateIdentity.fullName}
+            src={avatarUrl}
           />
         </span>
 
@@ -1430,10 +1747,12 @@ function formatFileSummary(upload: CandidateCvUploadResult) {
 }
 
 function createCandidateIdentity(source: {
+  avatar_url?: string | null;
   email?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   name?: string | null;
+  plan?: string | null;
   username?: string | null;
 }): CandidateIdentity {
   const safeEmail = source.email?.trim() || "";
@@ -1448,12 +1767,88 @@ function createCandidateIdentity(source: {
   const { firstName: fallbackFirstName, lastName: fallbackLastName } = splitDisplayName(displayName);
 
   return {
+    avatarUrl: source.avatar_url ?? null,
     email: safeEmail,
     firstName: safeFirstName || fallbackFirstName,
     fullName: displayName,
     lastName: safeLastName || fallbackLastName,
+    plan: source.plan ?? null,
     username,
   };
+}
+
+function getSubscriptionSnapshot(overview: BillingOverview | null) {
+  const subscription = overview?.subscription;
+  const normalizedPlan = subscription?.plan?.trim().toLowerCase() || "freemium";
+  const isPremiumPlan = normalizedPlan !== "freemium";
+  const planLabel = normalizedPlan.charAt(0).toUpperCase() + normalizedPlan.slice(1);
+  const price = subscription?.amount != null && subscription.currency
+    ? `${subscription.currency.toUpperCase()} ${(subscription.amount / 100).toFixed(2)}`
+    : "CHF 0";
+  const nextPayment = subscription?.currentPeriodEnd
+    ? new Date(subscription.currentPeriodEnd).toLocaleDateString("fr-CH")
+    : "Aucun prélèvement prévu";
+  const history = (overview?.invoices ?? []).map((invoice) => ({
+    amount: `${invoice.currency.toUpperCase()} ${(invoice.amount / 100).toFixed(2)}`,
+    label: invoice.number ? `Facture ${invoice.number}` : "Facture",
+    subtitle: new Date(invoice.date).toLocaleDateString("fr-CH"),
+    tone: invoice.status === "paid" ? ("blue" as const) : ("neutral" as const),
+  }));
+
+  return {
+    autoRenew:
+      subscription?.cancelAtPeriodEnd === null || subscription == null
+        ? null
+        : !subscription.cancelAtPeriodEnd,
+    cadence: "/mois",
+    details: [
+      { label: "Plan", value: planLabel },
+      { label: "Statut", value: subscription?.status ?? "Non configuré" },
+      {
+        label: "Renouvellement",
+        value:
+          subscription?.cancelAtPeriodEnd === null
+            ? "Inconnu"
+            : subscription?.cancelAtPeriodEnd
+              ? "À l'échéance"
+              : subscription
+                ? "Automatique"
+                : "Non configuré",
+      },
+      { label: "Facturation", value: isPremiumPlan ? "Mensuelle" : "Gratuite" },
+      { label: "Prochain paiement", value: nextPayment },
+      { label: "Moyen de paiement", value: overview?.profile?.paymentMethod ?? "Aucun moyen enregistré" },
+    ],
+    history,
+    nextPayment,
+    paymentMethod: overview?.profile?.paymentMethod ?? "Aucun moyen enregistré",
+    planLabel,
+    price,
+    status: subscription?.status === "active" ? ("secured" as const) : ("attention" as const),
+    statusLabel: subscription?.status ?? "Non configuré",
+  };
+}
+
+function SubscriptionMetaCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-[#ebe2ff] bg-white px-4 py-3 shadow-[0_6px_20px_rgba(111,76,255,0.04)]">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f1ebff] text-[#6f4cff]">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#867ca6]">{label}</p>
+        <p className="truncate text-sm font-medium text-[#1f1f1f]">{value}</p>
+      </div>
+    </div>
+  );
 }
 
 function toProfileMessage(error: unknown) {

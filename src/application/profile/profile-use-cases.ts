@@ -3,6 +3,7 @@ import type {
   CandidateCvUploadInput,
   CandidateCvUploadResult,
   CandidateProfileInput,
+  ProtectedFileAsset,
 } from "@/domain/profile/candidate-profile";
 
 export function createProfileUseCases(profileRepository: ProfileRepository) {
@@ -20,5 +21,7 @@ export function createProfileUseCases(profileRepository: ProfileRepository) {
       profileRepository.uploadCandidateCv(candidateId, input),
     deleteCandidateCv: (candidateId: string) =>
       profileRepository.deleteCandidateCv(candidateId),
+    downloadCandidateCv: (candidateId: string): Promise<ProtectedFileAsset | null> =>
+      profileRepository.downloadCandidateCv(candidateId),
   };
 }

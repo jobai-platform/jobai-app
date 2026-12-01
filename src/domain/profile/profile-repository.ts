@@ -3,6 +3,7 @@ import type {
   CandidateCvUploadResult,
   CandidateProfile,
   CandidateProfileInput,
+  ProtectedFileAsset,
 } from "./candidate-profile";
 
 export interface ProfileRepository {
@@ -16,4 +17,5 @@ export interface ProfileRepository {
     input: CandidateCvUploadInput,
   ): Promise<CandidateCvUploadResult>;
   deleteCandidateCv(candidateId: string): Promise<void>;
+  downloadCandidateCv(candidateId: string): Promise<ProtectedFileAsset | null>;
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -21,11 +20,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { createApplicationServices } from "@/shared/api/composition-root";
+import type { AuthUser } from "@/domain/auth/auth-session";
+import { SessionExpiredError } from "@/domain/auth/auth-errors";
+import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { useTheme } from "@/shared/theme/theme-provider";
+import { UserAvatar } from "@/shared/ui/user-avatar";
 
 type SessionUser = {
   name: string;
   email: string;
+  avatarUrl?: string | null;
 };
 
 type NavItem = {
@@ -65,18 +69,64 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
+  const avatarObjectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    const services = createApplicationServices();
 
-    void createApplicationServices()
-      .auth.getCurrentSession()
-      .then((session) => {
-        if (!active || !session) return;
-        setSessionUser({
-          email: session.user.email,
-          name: session.user.name,
-        });
+    async function applyUser(user: AuthUser) {
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+
+      const nextUser = {
+        email: user.email,
+        name:
+          [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+          user.name ||
+          user.username ||
+          user.email,
+        avatarUrl: null as string | null,
+      };
+
+      if (!user.avatar_url) {
+        if (active) setSessionUser(nextUser);
+        return;
+      }
+
+      try {
+        const asset = await services.auth.getAvatar(user.id);
+        if (!active || !asset) {
+          if (asset) revokeProtectedAssetUrl(createProtectedAssetUrl(asset));
+          if (active) setSessionUser(nextUser);
+          return;
+        }
+
+        const objectUrl = createProtectedAssetUrl(asset);
+        avatarObjectUrlRef.current = objectUrl;
+        setSessionUser({ ...nextUser, avatarUrl: objectUrl });
+      } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          router.replace("/login?reason=session_expired");
+          return;
+        }
+        if (active) setSessionUser(nextUser);
+      }
+    }
+
+    function handleUserUpdated(event: Event) {
+      const user = (event as CustomEvent<AuthUser>).detail;
+      if (!user) return;
+      void applyUser(user);
+    }
+
+    window.addEventListener("sovrum:user-updated", handleUserUpdated);
+
+    void services.auth
+      .bootSession()
+      .then((user) => {
+        if (!active || !user) return;
+        return applyUser(user);
       })
       .catch(() => {
         if (active) {
@@ -86,8 +136,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+      window.removeEventListener("sovrum:user-updated", handleUserUpdated);
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -192,17 +245,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
 
             <button
+              aria-label="Candidate avatar"
               className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-transparent bg-transparent p-0 text-[#a1a1a1] shadow-none transition-colors hover:border-primary hover:bg-accent"
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
             >
-              <Image
-                alt="Candidate avatar"
-                className="h-full w-full rounded-full object-cover"
-                height={32}
-                src="/avatar-test.jpg"
-                width={32}
-              />
+              <UserAvatar alt="Candidate avatar" name={sessionUser?.name ?? "Candidate Sovrum"} size="sm" src={sessionUser?.avatarUrl} />
             </button>
           </div>
 
@@ -215,7 +263,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <div className="flex items-center space-x-3">
                     <span className="relative flex h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                      <Image alt={sessionUser?.name ?? "Candidate Sovrum"} className="aspect-square h-full w-full object-cover" height={32} src="/avatar-test.jpg" width={32} />
+                      <UserAvatar
+                        alt={`${sessionUser?.name ?? "Candidate Sovrum"} avatar`}
+                        name={sessionUser?.name ?? "Candidate Sovrum"}
+                        size="sm"
+                        src={sessionUser?.avatarUrl}
+                      />
                     </span>
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm leading-none font-medium">{sessionUser?.name ?? "Candidate Sovrum"}</p>

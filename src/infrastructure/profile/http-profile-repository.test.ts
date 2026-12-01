@@ -55,7 +55,7 @@ const profileDto = {
   preferred_locations: ["Lausanne", "Remote"],
   remote_preference: "hybrid",
   bio: "Product leader.",
-  cv_url: "https://cdn.sovrum.ch/cv/candidate.pdf",
+  cv_url: "/api/v1/candidates/me/cv",
   is_complete: true,
   created_at: "2026-06-12T08:00:00.000Z",
   updated_at: "2026-06-12T09:00:00.000Z",
@@ -84,7 +84,7 @@ describe("HttpProfileRepository", () => {
       bio: "Product leader.",
       createdAt: "2026-06-12T08:00:00.000Z",
       currentTitle: "Senior Product Manager AI",
-      cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
+      cvUrl: "/api/v1/candidates/me/cv",
       desiredSalaryMax: 165000,
       desiredSalaryMin: 140000,
       id: "profile-1",
@@ -135,7 +135,7 @@ describe("HttpProfileRepository", () => {
     const { mock, repository } = createHarness();
     mock.onPost("/candidates/me/cv").reply(201, {
       key: "cv/candidate.pdf",
-      url: "https://cdn.sovrum.ch/cv/candidate.pdf",
+      url: "/api/v1/candidates/me/cv",
       size: 42,
       content_type: "application/pdf",
     });
@@ -151,11 +151,29 @@ describe("HttpProfileRepository", () => {
       filename: "candidate.pdf",
       key: "cv/candidate.pdf",
       size: 42,
-      url: "https://cdn.sovrum.ch/cv/candidate.pdf",
+      url: "/api/v1/candidates/me/cv",
     });
 
     const formData = mock.history.post[0].data as FormData;
     expect(formData.get("file")).not.toBeNull();
+  });
+
+  it("downloads the protected CV as binary data", async () => {
+    const { mock, repository } = createHarness();
+    mock.onGet("/candidates/me/cv").reply(200, new Uint8Array([1, 2, 3]).buffer, {
+      "content-disposition": 'attachment; filename="candidate.pdf"',
+      "content-type": "application/pdf",
+    });
+
+    await expect(repository.downloadCandidateCv("candidate-1")).resolves.toEqual({
+      contentType: "application/pdf",
+      data: new Uint8Array([1, 2, 3]),
+      filename: "candidate.pdf",
+    });
+    expect(mock.history.get[0].headers?.Authorization).toBe("Bearer access-token");
+
+    mock.onGet("/candidates/me/cv").reply(404);
+    await expect(repository.downloadCandidateCv("candidate-1")).resolves.toBeNull();
   });
 
   it("retries once after a 401 and refreshes the session", async () => {

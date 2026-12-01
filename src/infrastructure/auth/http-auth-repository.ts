@@ -9,6 +9,7 @@ import { SingleFlightRefreshGuard } from "@/application/auth/single-flight-refre
 import {
   AuthError,
   ConflictError,
+  ForbiddenError,
   InvalidTokenError,
   SessionExpiredError,
   UnauthorizedError,
@@ -21,9 +22,10 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UploadAvatarInput,
   UpdateUserInput,
 } from "@/domain/auth/auth-repository";
-import type { AuthSession, AuthUser } from "@/domain/auth/auth-session";
+import type { AuthAvatarAsset, AuthSession, AuthUser } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
 import { env } from "@/shared/config/env";
 
@@ -43,6 +45,13 @@ type RegisterDto = AccessTokenDto & {
 type LinkedInOAuthCallbackDto = AccessTokenDto & {
   isNewUser?: boolean;
   is_new_user?: boolean;
+};
+
+type AvatarUploadResponseDto = {
+  key: string;
+  url: string;
+  size: number;
+  content_type: string;
 };
 
 type AuthRetryConfig = InternalAxiosRequestConfig & {
@@ -172,6 +181,50 @@ export class HttpAuthRepository implements AuthRepository {
 
   async me(): Promise<AuthUser> {
     try {
+      const response = await this.client.get<AuthUser>("/users/me");
+      return response.data;
+    } catch (error) {
+      throw toAuthError(error);
+    }
+  }
+
+  async getAvatar(userId: string): Promise<AuthAvatarAsset | null> {
+    try {
+      const response = await this.client.get<ArrayBuffer>(`/users/${userId}/avatar`, {
+        responseType: "arraybuffer",
+      });
+      return {
+        contentType: String(response.headers["content-type"] ?? "image/*"),
+        data: new Uint8Array(response.data),
+      };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
+      }
+
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        throw new ForbiddenError("Vous n’avez pas accès à cet avatar.");
+      }
+
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        throw new SessionExpiredError();
+      }
+
+      throw toAuthError(error);
+    }
+  }
+
+  async uploadAvatar(input: UploadAvatarInput): Promise<AuthUser> {
+    try {
+      const body = new FormData();
+      const chunk = input.data.buffer.slice(
+        input.data.byteOffset,
+        input.data.byteOffset + input.data.byteLength,
+      ) as ArrayBuffer;
+      body.append("file", new Blob([chunk], { type: input.contentType }), input.filename);
+      await this.client.post<AvatarUploadResponseDto>("/users/me/avatar", body);
+
+      // Refresh the canonical user after the upload so avatar_url is persisted in the session.
       const response = await this.client.get<AuthUser>("/users/me");
       return response.data;
     } catch (error) {
@@ -360,6 +413,10 @@ function toAuthError(error: unknown) {
     return isAuthRefreshUrl(error.config?.url)
       ? new SessionExpiredError()
       : new UnauthorizedError();
+  }
+
+  if (error.response?.status === 403) {
+    return new ForbiddenError();
   }
 
   if (error.response?.status === 409) {

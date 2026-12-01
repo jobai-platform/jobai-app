@@ -5,6 +5,7 @@ import type {
   CandidateCvUploadResult,
   CandidateProfile,
   CandidateProfileInput,
+  ProtectedFileAsset,
 } from "@/domain/profile/candidate-profile";
 import type { ProfileRepository } from "@/domain/profile/profile-repository";
 
@@ -36,6 +37,7 @@ class FakeProfileRepository implements ProfileRepository {
     (candidateId: string, input: CandidateCvUploadInput) => Promise<CandidateCvUploadResult>
   >();
   deleteCandidateCv = vi.fn<(candidateId: string) => Promise<void>>();
+  downloadCandidateCv = vi.fn<(candidateId: string) => Promise<ProtectedFileAsset | null>>();
 }
 
 describe("createProfileUseCases", () => {
@@ -47,7 +49,7 @@ describe("createProfileUseCases", () => {
       filename: "candidate.pdf",
       key: "cv/candidate.pdf",
       size: 42,
-      url: "https://cdn.sovrum.ch/cv/candidate.pdf",
+      url: "/api/v1/candidates/me/cv",
     };
 
     repository.getCandidateProfile.mockResolvedValue(profile);

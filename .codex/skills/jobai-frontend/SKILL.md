@@ -1,6 +1,6 @@
 ---
 name: jobai-frontend
-description: Use when working in the JobAI frontend-app repository. Applies Next.js 15, React 19, TypeScript strict, pnpm, pragmatic Clean Architecture, Sovrum UI/product language, and frontend verification rules.
+description: "Utiliser pour tout travail dans frontend-app : Next.js 15, React 19, TypeScript strict, Clean Architecture et UI Sovrum."
 ---
 
 # JobAI Frontend
@@ -12,6 +12,7 @@ description: Use when working in the JobAI frontend-app repository. Applies Next
 - Keep the frontend ignorant of Ollama. Frontend code calls backend APIs such as `/api/v1/analyses/`, never local LLM services.
 - Prefer existing UI primitives, tokens, and folder conventions before adding new patterns.
 - For feature work, keep entities/use cases independent of React and HTTP details.
+- Do not create the legacy `entities/use-cases/interfaces/frameworks` tree; this repository uses `src/domain`, `src/application`, `src/infrastructure`, and `src/presentation`.
 
 ## Commands
 
@@ -53,6 +54,7 @@ Dependency direction should remain inward: presentation/infrastructure may depen
 - Use `src/shared/api/client.ts` and the composition root instead of direct ad hoc `fetch` or Axios calls inside components.
 - Components call hooks/use cases; HTTP adapters implement repository contracts.
 - Align TypeScript DTOs with backend Pydantic schemas and status codes.
+- Current adapters use injected Axios clients, `env.apiBaseUrl`, `withCredentials`, and `SessionStore`; follow those patterns instead of assuming a global `src/shared/api/client.ts`.
 - Handle common API failures deliberately: 400, 401, 403, 404, 422, and network errors.
 
 ## UI Quality Bar

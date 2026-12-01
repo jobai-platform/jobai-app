@@ -30,9 +30,11 @@ function mockServices() {
     auth: {
       bootSession: vi.fn(),
       getCurrentSession: vi.fn(),
+      getAvatar: vi.fn(),
       linkedInOAuth: vi.fn(),
       login,
       logout: vi.fn(),
+      uploadAvatar: vi.fn(),
       updateUser: vi.fn(),
       refreshSession: vi.fn(),
       registerCandidate,
@@ -41,6 +43,7 @@ function mockServices() {
       startLinkedInOAuth: vi.fn(),
     },
     profile: {} as ReturnType<typeof createApplicationServices>["profile"],
+    billing: {} as ReturnType<typeof createApplicationServices>["billing"],
     analysis: {} as ReturnType<typeof createApplicationServices>["analysis"],
     searchAgent: {} as ReturnType<typeof createApplicationServices>["searchAgent"],
   });

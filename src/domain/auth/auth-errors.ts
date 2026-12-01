@@ -12,6 +12,13 @@ export class UnauthorizedError extends AuthError {
   }
 }
 
+export class ForbiddenError extends AuthError {
+  constructor(message = "Access denied") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
 export class ConflictError extends AuthError {
   constructor(message = "Account already exists") {
     super(message);
