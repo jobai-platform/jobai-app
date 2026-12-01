@@ -7,6 +7,7 @@ import type {
   RegisterCandidateInput,
   RequestPasswordResetInput,
   ResetPasswordInput,
+  UploadAvatarInput,
   UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSession } from "@/domain/auth/auth-session";
@@ -26,6 +27,8 @@ class FakeAuthRepository implements AuthRepository {
     (input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>
   >();
   me = vi.fn<() => Promise<AuthSession["user"]>>();
+  getAvatar = vi.fn<(userId: string) => Promise<null>>();
+  uploadAvatar = vi.fn<(input: UploadAvatarInput) => Promise<AuthSession["user"]>>();
   updateUser = vi.fn<(userId: string, input: UpdateUserInput) => Promise<AuthSession["user"]>>();
 }
 

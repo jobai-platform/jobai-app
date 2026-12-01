@@ -25,3 +25,10 @@ export class ProfileSessionExpiredError extends ProfileError {
     this.name = "ProfileSessionExpiredError";
   }
 }
+
+export class ProfileAccessDeniedError extends ProfileError {
+  constructor(message = "Vous n’avez pas accès à cette ressource.") {
+    super(message);
+    this.name = "ProfileAccessDeniedError";
+  }
+}

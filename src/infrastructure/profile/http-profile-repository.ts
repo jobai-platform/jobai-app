@@ -6,6 +6,7 @@ import axios, {
 } from "axios";
 import {
   ProfileError,
+  ProfileAccessDeniedError,
   ProfileNotFoundError,
   ProfileSessionExpiredError,
   ProfileValidationError,
@@ -15,6 +16,7 @@ import type {
   CandidateCvUploadResult,
   CandidateProfile,
   CandidateProfileInput,
+  ProtectedFileAsset,
   RemotePreference,
 } from "@/domain/profile/candidate-profile";
 import type { ProfileRepository } from "@/domain/profile/profile-repository";
@@ -128,6 +130,28 @@ export class HttpProfileRepository implements ProfileRepository {
     }
   }
 
+  async downloadCandidateCv(candidateId: string): Promise<ProtectedFileAsset | null> {
+    void candidateId;
+    try {
+      const response = await this.client.get<ArrayBuffer>("/candidates/me/cv", {
+        responseType: "arraybuffer",
+      });
+      return {
+        contentType: String(response.headers["content-type"] ?? "application/octet-stream"),
+        data: new Uint8Array(response.data),
+        filename: extractFilename(response.headers["content-disposition"]),
+      };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        throw new ProfileAccessDeniedError();
+      }
+      throw toProfileError(error);
+    }
+  }
+
   private installInterceptors() {
     this.client.interceptors.request.use((config) => {
       const session = this.sessionStore.getSession();
@@ -227,4 +251,9 @@ function toProfileError(error: unknown) {
     default:
       return new ProfileError("Impossible de synchroniser le profil candidat");
   }
+}
+
+function extractFilename(contentDisposition: unknown) {
+  if (typeof contentDisposition !== "string") return undefined;
+  return contentDisposition.match(/filename="?([^";]+)"?/i)?.[1];
 }

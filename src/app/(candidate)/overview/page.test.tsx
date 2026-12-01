@@ -28,7 +28,7 @@ function mockServices() {
         bio: "Product leader focused on sovereign AI workflows.",
         createdAt: "2026-06-12T08:00:00.000Z",
         currentTitle: "Senior Product Manager AI",
-        cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
+        cvUrl: "/api/v1/candidates/me/cv",
         desiredSalaryMax: 165000,
         desiredSalaryMin: 140000,
         id: "profile-1",

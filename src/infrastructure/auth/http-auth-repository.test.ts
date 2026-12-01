@@ -101,7 +101,11 @@ describe("HttpAuthRepository", () => {
     expect(request.url).toBe("/auth/token");
     expect(request.headers?.["Content-Type"]).toBe("application/x-www-form-urlencoded");
     expect(request.data.toString()).toBe("password=secure-password&username=candidate%40jobai.ch");
-    expect(mock.history.get[0].headers?.Authorization).toBe("Bearer access-token");
+    const requestHeaders = mock.history.get[0].headers as unknown as {
+      Authorization?: string;
+      get?: (name: string) => string | undefined;
+    };
+    expect(requestHeaders.get?.("Authorization") ?? requestHeaders.Authorization).toBe("Bearer access-token");
   });
 
   it("registers with the backend DTO and sends the username", async () => {
@@ -244,6 +248,51 @@ describe("HttpAuthRepository", () => {
       last_name: "Candidate",
       username: "updated-candidate",
     });
+  });
+
+  it("uploads the avatar and refreshes the current user", async () => {
+    const { mock, repository, store } = createHarness();
+    store.saveSession(session);
+    const updatedUser = { ...session.user, avatar_url: "/api/v1/users/candidate-1/avatar" };
+    mock.onPost("/users/me/avatar").reply(201, {
+      content_type: "image/png",
+      key: "avatars/candidate-1/avatar.png",
+      size: 3,
+      url: updatedUser.avatar_url,
+    });
+    mock.onGet("/users/me").reply(200, updatedUser);
+
+    await expect(
+      repository.uploadAvatar({
+        contentType: "image/png",
+        data: new Uint8Array([1, 2, 3]),
+        filename: "avatar.png",
+      }),
+    ).resolves.toEqual(updatedUser);
+
+    expect(mock.history.post[0].url).toBe("/users/me/avatar");
+    expect(mock.history.get.at(-1)?.url).toBe("/users/me");
+  });
+
+  it("downloads the protected avatar with the authenticated request", async () => {
+    const { mock, repository, store } = createHarness();
+    store.saveSession(session);
+    mock.onGet("/users/candidate-1/avatar").reply(200, new Uint8Array([1, 2, 3]).buffer, {
+      "content-type": "image/png",
+    });
+
+    await expect(repository.getAvatar("candidate-1")).resolves.toEqual({
+      contentType: "image/png",
+      data: new Uint8Array([1, 2, 3]),
+    });
+    const requestHeaders = mock.history.get[0].headers as unknown as {
+      Authorization?: string;
+      get?: (name: string) => string | undefined;
+    };
+    expect(requestHeaders.get?.("Authorization") ?? requestHeaders.Authorization).toBe("Bearer access-token");
+
+    mock.onGet("/users/candidate-1/avatar").reply(404);
+    await expect(repository.getAvatar("candidate-1")).resolves.toBeNull();
   });
 
   it("refreshes once and replays /users/me after a 401", async () => {

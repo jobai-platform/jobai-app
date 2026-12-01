@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { AnalysisNotReadyError, AnalysisSessionExpiredError } from "@/domain/analysis/analysis-errors";
+import { ForbiddenError, SessionExpiredError } from "@/domain/auth/auth-errors";
 import type { BillingOverview } from "@/domain/billing/billing-overview";
 import type { CandidateAnalysisSummary } from "@/application/analysis/analysis-use-cases";
 import type {
@@ -34,6 +35,7 @@ import type {
 import type { UpdateUserInput } from "@/domain/auth/auth-repository";
 import {
   ProfileError,
+  ProfileAccessDeniedError,
   ProfileNotFoundError,
   ProfileSessionExpiredError,
   ProfileValidationError,
@@ -44,6 +46,7 @@ import { showToast } from "@/shared/ui/toast";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
+import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { ChangePasswordForm } from "./change-password-form";
 
 const remotePreferenceLabels: Record<RemotePreference, string> = {
@@ -134,6 +137,7 @@ const profileTabItems = [
 ] as const;
 
 export function CandidateProfilePage() {
+  const router = useRouter();
   const servicesRef = useRef<ApplicationServices | null>(null);
   const authSessionUseCasesRef = useRef<AuthSessionUseCases | null>(null);
 
@@ -150,10 +154,61 @@ export function CandidateProfilePage() {
   }
 
   const { session, isLoading: isSessionLoading } = useAuthSession(authSessionUseCasesRef.current);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+  const [avatarPreviewError, setAvatarPreviewError] = useState<string | null>(null);
+  const avatarObjectUrlRef = useRef<string | null>(null);
   const candidateIdentity = useMemo(
     () => (session ? createCandidateIdentity(session.user) : null),
     [session],
   );
+
+  useEffect(() => {
+    let active = true;
+    revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+    avatarObjectUrlRef.current = null;
+
+    if (!session?.user.avatar_url) {
+      setAvatarPreviewUrl(null);
+      setAvatarPreviewError(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    void servicesRef.current!.auth
+      .getAvatar(session.user.id)
+      .then((asset) => {
+        if (!active) {
+          if (asset) revokeProtectedAssetUrl(createProtectedAssetUrl(asset));
+          return;
+        }
+
+        const nextUrl = asset ? createProtectedAssetUrl(asset) : null;
+        avatarObjectUrlRef.current = nextUrl;
+        setAvatarPreviewUrl(nextUrl);
+        setAvatarPreviewError(null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof SessionExpiredError) {
+          router.replace("/login?reason=session_expired");
+          return;
+        }
+        if (error instanceof ForbiddenError) {
+          setAvatarPreviewError(error.message);
+          setAvatarPreviewUrl(null);
+          return;
+        }
+        setAvatarPreviewError(null);
+        setAvatarPreviewUrl(null);
+      });
+
+    return () => {
+      active = false;
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+    };
+  }, [router, session?.user.avatar_url, session?.user.id]);
 
   if (isSessionLoading) {
     return (
@@ -171,6 +226,8 @@ export function CandidateProfilePage() {
     <CandidateProfilePanel
       candidateId={session.user.id}
       candidateIdentity={candidateIdentity!}
+      initialAvatarError={avatarPreviewError}
+      initialAvatarUrl={avatarPreviewUrl}
       services={servicesRef.current}
     />
   );
@@ -179,10 +236,14 @@ export function CandidateProfilePage() {
 export function CandidateProfilePanel({
   candidateId,
   candidateIdentity,
+  initialAvatarError,
+  initialAvatarUrl,
   services,
 }: {
   candidateId: string;
   candidateIdentity: CandidateIdentity;
+  initialAvatarError?: string | null;
+  initialAvatarUrl?: string | null;
   services: ApplicationServices;
 }) {
   const router = useRouter();
@@ -197,19 +258,28 @@ export function CandidateProfilePanel({
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [isDownloadingCv, setIsDownloadingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
   const [billingOverview, setBillingOverview] = useState<BillingOverview | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
   const [lastUpload, setLastUpload] = useState<CandidateCvUploadResult | null>(null);
   const [profilePicturePreviewUrl, setProfilePicturePreviewUrl] = useState(
-    candidateIdentity.avatarUrl ?? null,
+    initialAvatarUrl ?? null,
   );
-  const [profilePictureError, setProfilePictureError] = useState<string | null>(null);
+  const [profilePictureError, setProfilePictureError] = useState<string | null>(initialAvatarError ?? null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureInputRef = useRef<HTMLInputElement | null>(null);
   const profilePictureObjectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!profilePictureObjectUrlRef.current) {
+      setProfilePicturePreviewUrl(initialAvatarUrl ?? null);
+      setProfilePictureError(initialAvatarError ?? null);
+    }
+  }, [initialAvatarError, initialAvatarUrl]);
 
   const {
     formState: { errors, isDirty },
@@ -390,6 +460,7 @@ export function CandidateProfilePanel({
     <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
       <div className="space-y-0">
         <CandidateProfileHeader
+          avatarUrl={profilePicturePreviewUrl}
           candidateIdentity={editableCandidateIdentity}
           identitySummary={profileIdentitySummary}
           joinedSummary={profileJoinedSummary}
@@ -516,21 +587,22 @@ export function CandidateProfilePanel({
 
                     <div className="flex space-y-3">
                       <input
-                        accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                         className="sr-only"
                         id="profile-picture-upload"
-                        onChange={(event) => {
+                        onChange={async (event) => {
                           const file = event.target.files?.[0];
                           event.target.value = "";
 
                           if (!file) return;
 
-                          const acceptedTypes = ["image/jpeg", "image/png", "image/gif"];
-                          if (!acceptedTypes.includes(file.type) || file.size > 10 * 1024 * 1024) {
-                            setProfilePictureError("JPG, PNG, or GIF (max 10MB)");
+                          const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
+                          if (!acceptedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+                            setProfilePictureError("JPG, PNG ou WebP (max. 5 Mo)");
                             return;
                           }
 
+                          const previousPreview = profilePicturePreviewUrl;
                           if (profilePictureObjectUrlRef.current) {
                             URL.revokeObjectURL(profilePictureObjectUrlRef.current);
                           }
@@ -539,6 +611,37 @@ export function CandidateProfilePanel({
                           profilePictureObjectUrlRef.current = nextPreview;
                           setProfilePicturePreviewUrl(nextPreview);
                           setProfilePictureError(null);
+
+                          setIsUploadingAvatar(true);
+                          try {
+                            const updatedUser = await services.auth.uploadAvatar({
+                              filename: file.name,
+                              contentType: file.type,
+                              data: new Uint8Array(await file.arrayBuffer()),
+                            });
+                            const nextIdentity = createCandidateIdentity(updatedUser);
+                            const avatarAsset = await services.auth.getAvatar(updatedUser.id);
+                            const nextAvatarUrl = avatarAsset
+                              ? createProtectedAssetUrl(avatarAsset)
+                              : null;
+                            setEditableCandidateIdentity(nextIdentity);
+                            setProfilePicturePreviewUrl(nextAvatarUrl);
+                            if (profilePictureObjectUrlRef.current === nextPreview) {
+                              URL.revokeObjectURL(nextPreview);
+                              profilePictureObjectUrlRef.current = null;
+                            }
+                            profilePictureObjectUrlRef.current = nextAvatarUrl;
+                            showToast("success", "Photo de profil mise à jour");
+                          } catch {
+                            setProfilePicturePreviewUrl(previousPreview);
+                            setProfilePictureError("Impossible de mettre à jour la photo de profil.");
+                            if (profilePictureObjectUrlRef.current === nextPreview) {
+                              URL.revokeObjectURL(nextPreview);
+                              profilePictureObjectUrlRef.current = null;
+                            }
+                          } finally {
+                            setIsUploadingAvatar(false);
+                          }
                         }}
                         ref={profilePictureInputRef}
                         type="file"
@@ -547,13 +650,14 @@ export function CandidateProfilePanel({
                         <Button
                           className="inline-flex items-center cursor-pointer justify-center whitespace-nowrap font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 select-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-8 rounded-md px-3 text-xs gap-2"
                           onClick={() => profilePictureInputRef.current?.click()}
+                          loading={isUploadingAvatar}
                           type="button"
                           variant="secondary"
                         >
                           <Upload className="h-4 w-4" />
                           Importer une nouvelle image
                         </Button>
-                        <p className="text-xs text-muted-foreground">JPG, PNG, or GIF (max 10MB)</p>
+                        <p className="text-xs text-muted-foreground">JPG, PNG ou WebP (max. 5 Mo)</p>
                       </div>
                       {profilePictureError ? <InlineError>{profilePictureError}</InlineError> : null}
                     </div>
@@ -599,6 +703,43 @@ export function CandidateProfilePanel({
 
                       {hasCv ? (
                         <div className="flex items-center gap-2">
+                          <Button
+                            loading={isDownloadingCv}
+                            onClick={async () => {
+                              setIsDownloadingCv(true);
+                              try {
+                                const asset = await services.profile.downloadCandidateCv(candidateId);
+                                if (!asset) {
+                                  showToast("error", "Le CV est introuvable.");
+                                  return;
+                                }
+
+                                const objectUrl = createProtectedAssetUrl(asset);
+                                const link = document.createElement("a");
+                                link.href = objectUrl;
+                                link.download = asset.filename ?? "cv";
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                revokeProtectedAssetUrl(objectUrl);
+                              } catch (error) {
+                                if (error instanceof ProfileSessionExpiredError) {
+                                  redirectToLogin("/login?reason=session_expired");
+                                  return;
+                                }
+                                if (error instanceof ProfileAccessDeniedError) {
+                                  showToast("error", error.message);
+                                  return;
+                                }
+                                showToast("error", "Impossible de télécharger le CV.");
+                              } finally {
+                                setIsDownloadingCv(false);
+                              }
+                            }}
+                            variant="secondary"
+                          >
+                            Télécharger
+                          </Button>
                           <Button loading={isUploadingCv} onClick={() => fileInputRef.current?.click()} variant="secondary">
                             <Upload className="size-4" />
                             Replace
@@ -1170,11 +1311,13 @@ function SimpleNotice({
 }
 
 function CandidateProfileHeader({
+  avatarUrl,
   candidateIdentity,
   identitySummary,
   joinedSummary,
   locationSummary,
 }: {
+  avatarUrl?: string | null;
   candidateIdentity: CandidateIdentity;
   identitySummary: string;
   joinedSummary: string;
@@ -1188,7 +1331,7 @@ function CandidateProfileHeader({
             alt={candidateIdentity.fullName}
             className="h-full w-full rounded-xl"
             name={candidateIdentity.fullName}
-            src={candidateIdentity.avatarUrl}
+            src={avatarUrl}
           />
         </span>
 

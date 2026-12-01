@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 type UserAvatarProps = {
   alt: string;
   name: string;
@@ -15,8 +17,13 @@ const sizeClasses = {
 } as const;
 
 export function UserAvatar({ alt, name, src, size = "md", className = "" }: UserAvatarProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   const initials = getInitials(name);
   const classes = `${sizeClasses[size]} ${className}`.trim();
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [src]);
 
   return (
     <span
@@ -24,19 +31,19 @@ export function UserAvatar({ alt, name, src, size = "md", className = "" }: User
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground ${classes}`}
       role="img"
     >
-      {src ? (
+      {src && !imageFailed ? (
         // Avatar URLs are user-provided storage URLs and cannot be known at build time.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           alt=""
-          className="h-full w-full object-cover"
-          onError={(event) => {
-            event.currentTarget.style.display = "none";
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => {
+            setImageFailed(true);
           }}
           src={src}
         />
       ) : null}
-      <span aria-hidden="true">{initials}</span>
+      {!src || imageFailed ? <span aria-hidden="true">{initials}</span> : null}
     </span>
   );
 }

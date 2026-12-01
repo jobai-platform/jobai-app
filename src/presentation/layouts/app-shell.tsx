@@ -20,6 +20,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { createApplicationServices } from "@/shared/api/composition-root";
+import type { AuthUser } from "@/domain/auth/auth-session";
+import { SessionExpiredError } from "@/domain/auth/auth-errors";
+import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { useTheme } from "@/shared/theme/theme-provider";
 import { UserAvatar } from "@/shared/ui/user-avatar";
 
@@ -66,23 +69,64 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
+  const avatarObjectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    const services = createApplicationServices();
 
-    void createApplicationServices()
-      .auth.bootSession()
+    async function applyUser(user: AuthUser) {
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+
+      const nextUser = {
+        email: user.email,
+        name:
+          [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+          user.name ||
+          user.username ||
+          user.email,
+        avatarUrl: null as string | null,
+      };
+
+      if (!user.avatar_url) {
+        if (active) setSessionUser(nextUser);
+        return;
+      }
+
+      try {
+        const asset = await services.auth.getAvatar(user.id);
+        if (!active || !asset) {
+          if (asset) revokeProtectedAssetUrl(createProtectedAssetUrl(asset));
+          if (active) setSessionUser(nextUser);
+          return;
+        }
+
+        const objectUrl = createProtectedAssetUrl(asset);
+        avatarObjectUrlRef.current = objectUrl;
+        setSessionUser({ ...nextUser, avatarUrl: objectUrl });
+      } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          router.replace("/login?reason=session_expired");
+          return;
+        }
+        if (active) setSessionUser(nextUser);
+      }
+    }
+
+    function handleUserUpdated(event: Event) {
+      const user = (event as CustomEvent<AuthUser>).detail;
+      if (!user) return;
+      void applyUser(user);
+    }
+
+    window.addEventListener("sovrum:user-updated", handleUserUpdated);
+
+    void services.auth
+      .bootSession()
       .then((user) => {
         if (!active || !user) return;
-        setSessionUser({
-          email: user.email,
-          name:
-            [user.first_name, user.last_name].filter(Boolean).join(" ") ||
-            user.name ||
-            user.username ||
-            user.email,
-          avatarUrl: user.avatar_url,
-        });
+        return applyUser(user);
       })
       .catch(() => {
         if (active) {
@@ -92,8 +136,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      revokeProtectedAssetUrl(avatarObjectUrlRef.current);
+      avatarObjectUrlRef.current = null;
+      window.removeEventListener("sovrum:user-updated", handleUserUpdated);
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {

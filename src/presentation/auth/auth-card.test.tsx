@@ -23,9 +23,11 @@ function mockServices() {
     auth: {
       bootSession: vi.fn(),
       getCurrentSession: vi.fn(),
+      getAvatar: vi.fn(),
       linkedInOAuth: vi.fn(),
       login: vi.fn(),
       logout: vi.fn(),
+      uploadAvatar: vi.fn(),
       updateUser: vi.fn(),
       refreshSession: vi.fn(),
       registerCandidate,

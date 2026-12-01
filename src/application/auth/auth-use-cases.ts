@@ -3,11 +3,13 @@ import type {
   AuthRepository,
   LoginCredentials,
   RegisterCandidateInput,
+  UploadAvatarInput,
   UpdateUserInput,
 } from "@/domain/auth/auth-repository";
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import { CsrfError, SessionExpiredError } from "@/domain/auth/auth-errors";
 import type { AuthSession, AuthTokens } from "@/domain/auth/auth-session";
+import type { AuthUser } from "@/domain/auth/auth-session";
 import type { SessionStore } from "@/domain/auth/session-store";
 import {
   RequestPasswordResetUseCase,
@@ -42,6 +44,12 @@ function toTokens(session: AuthSession): AuthTokens {
     accessToken: session.accessToken,
     refreshToken: session.refreshToken,
   };
+}
+
+function notifyUserUpdated(user: AuthUser) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("sovrum:user-updated", { detail: user }));
+  }
 }
 
 const noopAuthSyncPublisher: AuthSyncPublisher = {
@@ -125,6 +133,16 @@ export function createAuthUseCases(
       }
     },
     getCurrentSession: async () => sessionStore.getSession(),
+    getAvatar: (userId: string) => authRepository.getAvatar(userId),
+    uploadAvatar: async (input: UploadAvatarInput) => {
+      const updatedUser = await authRepository.uploadAvatar(input);
+      const session = sessionStore.getSession();
+      if (session && session.user.id === updatedUser.id) {
+        sessionStore.saveSession({ ...session, user: updatedUser });
+      }
+      notifyUserUpdated(updatedUser);
+      return updatedUser;
+    },
     updateUser: async (userId: string, input: UpdateUserInput) => {
       const updatedUser = await authRepository.updateUser(userId, input);
       const session = sessionStore.getSession();
@@ -134,6 +152,7 @@ export function createAuthUseCases(
           user: updatedUser,
         });
       }
+      notifyUserUpdated(updatedUser);
       return updatedUser;
     },
     startLinkedInOAuth: async (input: { state: string }) => {

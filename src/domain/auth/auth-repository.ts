@@ -1,4 +1,5 @@
 import type {
+  AuthAvatarAsset,
   AuthSession,
   AuthUser,
 } from "./auth-session";
@@ -45,6 +46,12 @@ export type ResetPasswordInput = {
   password: string;
 };
 
+export type UploadAvatarInput = {
+  filename: string;
+  contentType: string;
+  data: Uint8Array;
+};
+
 export type UpdateUserInput = {
   username?: string | null;
   first_name?: string | null;
@@ -60,5 +67,7 @@ export interface AuthRepository {
   refresh(refreshToken: string): Promise<AuthSession>;
   linkedInOAuthCallback(input: LinkedInOAuthCallbackInput): Promise<LinkedInOAuthCallbackResult>;
   me(): Promise<AuthUser>;
+  getAvatar(userId: string): Promise<AuthAvatarAsset | null>;
+  uploadAvatar(input: UploadAvatarInput): Promise<AuthUser>;
   updateUser(userId: string, input: UpdateUserInput): Promise<AuthUser>;
 }

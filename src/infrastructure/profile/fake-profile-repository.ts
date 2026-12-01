@@ -21,7 +21,7 @@ export class FakeProfileRepository implements ProfileRepository {
       preferredLocations: ["Lausanne", "Remote"],
       remotePreference: "hybrid",
       bio: "Product leader focused on AI workflows and sovereign hiring systems.",
-      cvUrl: "https://cdn.sovrum.ch/cv/candidate-demo.pdf",
+      cvUrl: "/api/v1/candidates/me/cv",
       isComplete: true,
       createdAt: now,
       updatedAt: now,
@@ -51,7 +51,7 @@ export class FakeProfileRepository implements ProfileRepository {
     return {
       key: `cv/${input.filename}`,
       filename: input.filename,
-      url: `https://cdn.sovrum.ch/cv/${input.filename}`,
+      url: "/api/v1/candidates/me/cv",
       size: input.data.byteLength,
       contentType: input.contentType,
     };
@@ -59,5 +59,10 @@ export class FakeProfileRepository implements ProfileRepository {
 
   async deleteCandidateCv(candidateId: string): Promise<void> {
     void candidateId;
+  }
+
+  async downloadCandidateCv(candidateId: string) {
+    void candidateId;
+    return null;
   }
 }

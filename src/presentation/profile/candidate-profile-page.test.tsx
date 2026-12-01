@@ -19,7 +19,7 @@ const profile: CandidateProfile = {
   bio: "Product leader focused on sovereign AI workflows.",
   createdAt: "2026-06-12T08:00:00.000Z",
   currentTitle: "Senior Product Manager AI",
-  cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
+  cvUrl: "/api/v1/candidates/me/cv",
   desiredSalaryMax: 165000,
   desiredSalaryMin: 140000,
   isComplete: true,
@@ -105,10 +105,21 @@ function createServices(): ApplicationServices {
     auth: {
       bootSession: vi.fn(),
       getCurrentSession: vi.fn(),
+      getAvatar: vi.fn().mockResolvedValue(null),
       linkedInOAuth: vi.fn(),
       login: vi.fn(),
       logout: vi.fn(),
       updateUser: vi.fn().mockResolvedValue({
+        email: candidateIdentity.email,
+        first_name: candidateIdentity.firstName,
+        id: "candidate-1",
+        last_name: candidateIdentity.lastName,
+        name: candidateIdentity.fullName,
+        role: "candidate",
+        username: candidateIdentity.username,
+      }),
+      uploadAvatar: vi.fn().mockResolvedValue({
+        avatar_url: null,
         email: candidateIdentity.email,
         first_name: candidateIdentity.firstName,
         id: "candidate-1",
@@ -132,8 +143,9 @@ function createServices(): ApplicationServices {
         filename: "candidate.pdf",
         key: "cv/candidate.pdf",
         size: 42,
-        url: "https://cdn.sovrum.ch/cv/candidate.pdf",
+        url: "/api/v1/candidates/me/cv",
       }),
+      downloadCandidateCv: vi.fn().mockResolvedValue(null),
     },
     analysis: {
       getCandidateAnalysisSummary: vi.fn().mockResolvedValue(analysisSummary),
@@ -213,7 +225,7 @@ describe("CandidateProfilePanel", () => {
       expect(services.profile.updateCandidateProfile).toHaveBeenCalledWith(
         "candidate-1",
         expect.objectContaining({
-          cvUrl: "https://cdn.sovrum.ch/cv/candidate.pdf",
+          cvUrl: "/api/v1/candidates/me/cv",
           skills: ["product strategy", "ai"],
         }),
       );

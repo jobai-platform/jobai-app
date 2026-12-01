@@ -7,6 +7,11 @@ export type AuthTokens = {
   tokenType?: string;
 };
 
+export type AuthAvatarAsset = {
+  data: Uint8Array;
+  contentType: string;
+};
+
 export type AuthUser = {
   id: string;
   email: string;

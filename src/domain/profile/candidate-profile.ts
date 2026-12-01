@@ -42,3 +42,9 @@ export type CandidateCvUploadResult = {
   size: number;
   contentType: string;
 };
+
+export type ProtectedFileAsset = {
+  data: Uint8Array;
+  contentType: string;
+  filename?: string;
+};
