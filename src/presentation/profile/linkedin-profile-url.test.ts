@@ -3,18 +3,16 @@ import { toLinkedInProfileUrl } from "./candidate-profile-page";
 
 describe("toLinkedInProfileUrl", () => {
   it("keeps a valid LinkedIn profile URL", () => {
-    expect(toLinkedInProfileUrl("https://www.linkedin.com/in/ada-lovelace", null)).toBe(
+    expect(toLinkedInProfileUrl("https://www.linkedin.com/in/ada-lovelace")).toBe(
       "https://www.linkedin.com/in/ada-lovelace",
     );
   });
 
-  it("builds a compatibility URL for an OAuth-linked identity", () => {
-    expect(toLinkedInProfileUrl(null, "member-123")).toBe(
-      "https://www.linkedin.com/in/member-123",
-    );
+  it("does not derive a public profile URL from an OAuth subject identifier", () => {
+    expect(toLinkedInProfileUrl(null)).toBeNull();
   });
 
   it("rejects non-LinkedIn URLs", () => {
-    expect(toLinkedInProfileUrl("https://example.com/profile", null)).toBeNull();
+    expect(toLinkedInProfileUrl("https://example.com/profile")).toBeNull();
   });
 });

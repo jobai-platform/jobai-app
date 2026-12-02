@@ -62,6 +62,10 @@ export class FakeAuthRepository implements AuthRepository {
       throw new InvalidTokenError();
     }
 
+    if (input.token === "network-error-token") {
+      throw new Error("Simulated reset-password network error");
+    }
+
     return Promise.resolve();
   }
 

@@ -86,6 +86,7 @@ Available frontend workflows:
 
 ## Linear ticket lifecycle
 
+- Before implementation, Atlas checks the Linear branch. If it does not exist, Atlas fast-forward pulls `develop` and creates the ticket branch from `origin/develop`; Atlas never works directly on `main` or `develop`.
 - Atlas moves the ticket to `In Progress` before starting work through the local `ticket` skill.
 - Atlas moves it to `In Review` after implementation, checks and handoff are complete.
 - Required reviewers for engineering tickets are `QA|PO|BO`.

@@ -1811,13 +1811,13 @@ function createCandidateIdentity(source: {
     firstName: safeFirstName || fallbackFirstName,
     fullName: displayName,
     lastName: safeLastName || fallbackLastName,
-    linkedinUrl: toLinkedInProfileUrl(source.linkedin_url, source.linkedin_id),
+    linkedinUrl: toLinkedInProfileUrl(source.linkedin_url),
     plan: source.plan ?? null,
     username,
   };
 }
 
-export function toLinkedInProfileUrl(linkedinUrl?: string | null, linkedinId?: string | null) {
+export function toLinkedInProfileUrl(linkedinUrl?: string | null) {
   if (linkedinUrl) {
     try {
       const url = new URL(linkedinUrl);
@@ -1825,12 +1825,11 @@ export function toLinkedInProfileUrl(linkedinUrl?: string | null, linkedinId?: s
         return url.toString();
       }
     } catch {
-      // Fall through to the OAuth identifier compatibility path.
+      return null;
     }
   }
 
-  if (!linkedinId) return null;
-  return `https://www.linkedin.com/in/${encodeURIComponent(linkedinId)}`;
+  return null;
 }
 
 function getSubscriptionSnapshot(overview: BillingOverview | null) {
