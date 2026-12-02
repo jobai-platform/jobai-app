@@ -4,6 +4,7 @@ import { ConflictError, CsrfError, SessionExpiredError, UnauthorizedError } from
 import type { AuthSyncPublisher } from "@/domain/auth/auth-sync";
 import type {
   AuthRepository,
+  LinkedInOAuthAuthorization,
   LinkedInOAuthCallbackInput,
   LoginCredentials,
   RegisterCandidateInput,
@@ -22,6 +23,7 @@ class FakeAuthRepository implements AuthRepository {
   resetPassword = vi.fn<(input: ResetPasswordInput) => Promise<void>>();
   logout = vi.fn<() => Promise<void>>();
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
+  getLinkedInAuthorizationUrl = vi.fn<(redirectUri: string) => Promise<LinkedInOAuthAuthorization>>();
   linkedInOAuthCallback = vi.fn<(input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>>();
   me = vi.fn<() => Promise<AuthSession["user"]>>();
   getAvatar = vi.fn<(userId: string) => Promise<null>>();
@@ -422,10 +424,20 @@ describe("createAuthUseCases", () => {
   });
 
   describe("linkedInOAuth", () => {
-    it("stores state before redirect", async () => {
-      await expect(services.startLinkedInOAuth({ state: "valid-state" })).resolves.toBe("valid-state");
+    it("stores the backend state and returns its authorization URL", async () => {
+      repository.getLinkedInAuthorizationUrl.mockResolvedValue({
+        authorizationUrl: "https://www.linkedin.com/oauth/v2/authorization?state=backend-state",
+        state: "backend-state",
+      });
 
-      expect(store.getOAuthState()).toBe("valid-state");
+      await expect(
+        services.startLinkedInOAuth({ redirectUri: "https://sovrum.ch/auth/linkedin/callback" }),
+      ).resolves.toContain("linkedin.com/oauth");
+
+      expect(repository.getLinkedInAuthorizationUrl).toHaveBeenCalledWith(
+        "https://sovrum.ch/auth/linkedin/callback",
+      );
+      expect(store.getOAuthState()).toBe("backend-state");
     });
 
     it("returns tokens and isNewUser when state matches", async () => {

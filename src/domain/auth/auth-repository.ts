@@ -37,6 +37,11 @@ export type LinkedInOAuthCallbackResult = AuthSession & {
   isNewUser: boolean;
 };
 
+export type LinkedInOAuthAuthorization = {
+  authorizationUrl: string;
+  state: string;
+};
+
 export type RequestPasswordResetInput = {
   email: string;
 };
@@ -65,6 +70,7 @@ export interface AuthRepository {
   resetPassword(input: ResetPasswordInput): Promise<void>;
   logout(): Promise<void>;
   refresh(refreshToken: string): Promise<AuthSession>;
+  getLinkedInAuthorizationUrl(redirectUri: string): Promise<LinkedInOAuthAuthorization>;
   linkedInOAuthCallback(input: LinkedInOAuthCallbackInput): Promise<LinkedInOAuthCallbackResult>;
   me(): Promise<AuthUser>;
   getAvatar(userId: string): Promise<AuthAvatarAsset | null>;

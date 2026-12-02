@@ -3,7 +3,6 @@ import MockAdapter from "axios-mock-adapter";
 import { describe, expect, it, vi } from "vitest";
 import {
   AuthError,
-  ConflictError,
   InvalidTokenError,
   SessionExpiredError,
 } from "@/domain/auth/auth-errors";
@@ -111,8 +110,11 @@ describe("HttpAuthRepository", () => {
   it("registers with the backend DTO and sends the username", async () => {
     const { mock, repository } = createHarness();
     mock.onPost("/auth/register").reply(201, {
-      access_token: "access-token",
-      token_type: "Bearer",
+      tokens: {
+        access_token: "access-token",
+        refresh_token: "server-only-refresh-token",
+        token_type: "Bearer",
+      },
       user: session.user,
     });
 
@@ -138,10 +140,55 @@ describe("HttpAuthRepository", () => {
     });
   });
 
+  it("completes LinkedIn callback from the nested backend token contract", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/linkedin/callback").reply(200, {
+      is_new_user: true,
+      tokens: {
+        access_token: "linkedin-access-token",
+        refresh_token: "server-only-refresh-token",
+        token_type: "Bearer",
+      },
+    });
+    mock.onGet("/users/me").reply(200, session.user);
+
+    await expect(
+      repository.linkedInOAuthCallback({
+        code: "linkedin-code",
+        redirectUri: "http://localhost:3000/auth/linkedin/callback",
+        state: "oauth-state",
+      }),
+    ).resolves.toMatchObject({
+      accessToken: "linkedin-access-token",
+      isNewUser: true,
+      refreshToken: "__cookie_refresh_token__",
+    });
+  });
+
+  it("reads the backend token pair without exposing its refresh token", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPost("/auth/token").reply(200, {
+      tokens: {
+        access_token: "nested-access-token",
+        refresh_token: "server-only-refresh-token",
+        token_type: "Bearer",
+      },
+    });
+    mock.onGet("/users/me").reply(200, session.user);
+
+    await expect(
+      repository.login({ email: "candidate@jobai.ch", password: "secure-password" }),
+    ).resolves.toEqual({
+      ...session,
+      accessToken: "nested-access-token",
+      refreshToken: "__cookie_refresh_token__",
+    });
+  });
+
   it("maps register conflict and validation responses", async () => {
     const { mock, repository } = createHarness();
 
-    mock.onPost("/auth/register").replyOnce(409);
+    mock.onPost("/auth/register").replyOnce(409, { code: "email_already_used" });
     await expect(
       repository.registerCandidate({
         email: "candidate@jobai.ch",
@@ -150,7 +197,10 @@ describe("HttpAuthRepository", () => {
         last_name: "Example",
         password: "secure-password",
       }),
-    ).rejects.toThrow(ConflictError);
+    ).rejects.toMatchObject({
+      code: "email_already_used",
+      message: "Cette adresse email est déjà utilisée.",
+    });
 
     mock.onPost("/auth/register").replyOnce(422);
     await expect(

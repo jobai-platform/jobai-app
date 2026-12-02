@@ -52,13 +52,13 @@ export function Toaster() {
 
   const tone =
     toast.kind === "success"
-      ? "border-[#0f7a4d] bg-[#f0fff8] text-[#0f5132]"
-      : "border-[#b42318] bg-[#fff5f4] text-[#7a271a]";
+      ? "border-success/30 bg-success/10 text-success"
+      : "border-danger/30 bg-danger/10 text-danger";
 
   return (
     <div
       aria-live="polite"
-      className={`fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] rounded-[8px] border px-4 py-3 text-[14px] font-medium sm:right-6 sm:top-6 sm:max-w-sm ${tone}`}
+      className={`fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] rounded-control border px-4 py-3 text-sm font-medium shadow-panel sm:right-6 sm:top-6 sm:max-w-sm ${tone}`}
       role="status"
     >
       {toast.message}

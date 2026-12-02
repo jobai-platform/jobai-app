@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronRight,
@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { CandidateProfile } from "@/domain/profile/candidate-profile";
 import type { SearchAgentSummary } from "@/domain/search-agent/search-agent";
-import { StatusChip } from "@/shared/ui";
+import { Badge, StatusChip } from "@/shared/ui";
 
 type JobTab = "opportunities" | "applied" | "awaiting";
 
@@ -115,7 +115,7 @@ export function OverviewDashboard({
   );
 
   return (
-    <div className="min-h-full marketing-page">
+    <div className="min-h-full bg-background text-foreground">
       <div className="mx-auto max-w-[1540px] px-4 py-3 md:px-6 md:py-3 lg:px-12">
         <div className="space-y-8">
           <div className="flex flex-wrap items-start justify-end gap-3">
@@ -132,33 +132,16 @@ export function OverviewDashboard({
           </div>
 
           <section
-            className="marketing-section-shell animate-[fadeUp_0.3s_ease_both] rounded-[8px] border px-4 py-3 lg:-mt-5 lg:mb-10 lg:h-[80px] lg:px-5 lg:py-0"
-            style={{
-              backgroundColor: "oklab(0.969713 -0.000782371 0.0176754 / 0.5)",
-              borderBottomColor: "rgb(244, 240, 225)",
-              borderBottomLeftRadius: "8px",
-              borderBottomRightRadius: "8px",
-              borderBottomStyle: "solid",
-              borderBottomWidth: "0px",
-              borderLeftColor: "rgb(244, 240, 225)",
-              borderLeftStyle: "solid",
-              borderLeftWidth: "0px",
-              borderRightColor: "rgb(244, 240, 225)",
-              borderRightStyle: "solid",
-              borderRightWidth: "0px",
-              borderTopColor: "rgb(244, 240, 225)",
-              borderTopStyle: "solid",
-              borderTopWidth: "0px",
-            }}
+            className="animate-[fadeUp_0.3s_ease_both] rounded-card border border-border bg-card/70 px-4 py-3 shadow-panel lg:-mt-5 lg:mb-10 lg:h-[80px] lg:px-5 lg:py-0"
           >
             <div className="flex flex-col gap-4 lg:h-full lg:flex-row lg:items-center lg:justify-between lg:gap-5">
               <div className="flex items-center gap-3">
                 <ProgressRing value={completionCount} max={3} />
                 <div className="space-y-0.5">
-                  <h1 className="text-[14px] font-semibold leading-tight tracking-[-0.01em] text-[rgb(var(--marketing-foreground))] sm:text-[15px]">
+                  <h1 className="text-sm font-semibold leading-tight tracking-[-0.01em] text-foreground sm:text-[15px]">
                     Opportunités actives, invitations et soumissions
                   </h1>
-                  <p className="marketing-section-muted text-[13px] font-light leading-tight sm:text-[14px]">
+                  <p className="text-sm font-light leading-tight text-muted-foreground">
                     Termine les étapes clés pour que la plateforme puisse fonctionner correctement.
                   </p>
                 </div>
@@ -168,7 +151,7 @@ export function OverviewDashboard({
                 <div className="flex flex-wrap gap-x-3.5 gap-y-1">
                   {onboardingLinks.map((link) => (
                     <Link
-                      className="flex items-center gap-1.5 text-[14px] font-medium text-[rgb(var(--marketing-foreground))] transition hover:text-primary"
+                      className="flex items-center gap-1.5 text-sm font-medium text-foreground transition hover:text-primary"
                       href={link.href}
                       key={link.label}
                     >
@@ -177,7 +160,7 @@ export function OverviewDashboard({
                     </Link>
                   ))}
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[rgb(var(--marketing-muted))]" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </div>
             </div>
 
@@ -185,7 +168,7 @@ export function OverviewDashboard({
 
           <nav aria-label="Synchronisation des jobs" className="relative -mt-2">
             <div
-              className="scrollbar-hide flex flex-nowrap items-end gap-0 overflow-x-auto border-b border-[#f4f0e1] pb-0"
+              className="scrollbar-hide flex flex-nowrap items-end gap-0 overflow-x-auto border-b border-border pb-0"
               role="tablist"
             >
               {(["opportunities", "applied", "awaiting"] as const).map((tab) => (
@@ -194,8 +177,8 @@ export function OverviewDashboard({
                   className={[
                     "relative shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-2 text-[13px] font-normal transition-colors",
                     activeTab === tab
-                      ? "border-b-[#2454ff] text-[#1a1a1a]"
-                      : "text-[#6c6a61] hover:text-[#1a1a1a]",
+                      ? "border-b-primary text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   ].join(" ")}
                   key={tab}
                   role="tab"
@@ -226,112 +209,39 @@ export function OverviewDashboard({
 }
 
 const overviewCardBaseClassName =
-  "group flex h-full min-h-[155px] flex-col overflow-hidden rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset] transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c7bea0] hover:shadow-[0_10px_24px_rgba(26,26,26,0.04)]";
+  "group flex h-full min-h-[155px] flex-col overflow-hidden rounded-card border border-border bg-card px-4 py-4 text-foreground shadow-panel transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/35";
 
 const overviewEmptyCardBaseClassName =
-  "flex h-full min-h-[155px] flex-col overflow-hidden rounded-[8px] border border-[#d7d2ba] bg-[#fffff3] px-4 py-4 text-center text-[#1a1a1a] shadow-[0_0_0_1px_rgba(255,255,255,0.18)_inset]";
-
-const overviewCardTagClassName =
-  "inline-flex items-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] px-2 py-0.5 text-[11px] font-medium text-[#6c6a61]";
-
-const overviewCardStyle: CSSProperties = {
-  animationDirection: "normal",
-  animationDuration: "0.4s",
-  animationFillMode: "both",
-  animationIterationCount: 1,
-  animationName: "fadeUp",
-  animationPlayState: "running",
-  animationRangeEnd: "normal",
-  animationRangeStart: "normal",
-  animationTimeline: "auto",
-  animationTimingFunction: "ease",
-  backgroundColor: "rgb(255, 255, 243)",
-  borderBottomColor: "rgb(244, 240, 225)",
-  borderBottomLeftRadius: "8px",
-  borderBottomRightRadius: "8px",
-  borderBottomStyle: "solid",
-  borderBottomWidth: "1px",
-  borderLeftColor: "rgb(244, 240, 225)",
-  borderLeftStyle: "solid",
-  borderLeftWidth: "1px",
-  borderRightColor: "rgb(244, 240, 225)",
-  borderRightStyle: "solid",
-  borderRightWidth: "1px",
-  borderTopColor: "rgb(244, 240, 225)",
-  borderTopLeftRadius: "8px",
-  borderTopRightRadius: "8px",
-  borderTopStyle: "solid",
-  borderTopWidth: "1px",
-  boxSizing: "border-box",
-  color: "rgb(26, 26, 26)",
-  colorScheme: "light",
-  cursor: "pointer",
-  display: "flex",
-  flexDirection: "column",
-  fontFamily: 'GeistSans, "GeistSans Fallback"',
-  fontFeatureSettings: "normal",
-  fontVariationSettings: "normal",
-  height: "155.094px",
-  lineHeight: "24px",
-  marginBottom: "0px",
-  marginLeft: "0px",
-  marginRight: "0px",
-  marginTop: "0px",
-  outlineColor: "oklab(0.217785 0.00000996143 0.00000435114 / 0.5)",
-  paddingBlockEnd: "16px",
-  paddingBlockStart: "16px",
-  paddingBottom: "16px",
-  paddingInlineEnd: "16px",
-  paddingInlineStart: "16px",
-  paddingLeft: "16px",
-  paddingRight: "16px",
-  paddingTop: "16px",
-  scrollbarColor: "rgb(26, 26, 26) rgba(0, 0, 0, 0)",
-  tabSize: 4,
-  textSizeAdjust: "100%",
-  transitionDuration: "0.15s",
-  transitionProperty: "all",
-  transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
-  unicodeBidi: "isolate",
-  userSelect: "none",
-  WebkitFontSmoothing: "antialiased",
-  WebkitTapHighlightColor: "rgba(0, 0, 0, 0)",
-};
-
-const overviewEmptyCardStyle: CSSProperties = {
-  ...overviewCardStyle,
-  cursor: "default",
-  textAlign: "center",
-};
+  "flex h-full min-h-[155px] flex-col overflow-hidden rounded-card border border-border bg-card px-4 py-4 text-center text-foreground shadow-panel";
 
 function JobCardView({ index, job }: { index: number; job: JobCard }) {
   return (
-    <article className={overviewCardBaseClassName} style={{ ...overviewCardStyle, animationDelay: `${index * 90}ms` }}>
+    <article className={overviewCardBaseClassName} style={{ animationDelay: `${index * 90}ms` }}>
       <div className="mb-2.5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d7d2ba] bg-[#ece7cf]">
-            <span className="text-[10px] font-semibold text-[#6c6a61]">{job.companyInitials}</span>
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
+            <span className="text-[10px] font-semibold text-muted-foreground">{job.companyInitials}</span>
           </div>
-          <span className="text-[12px] font-medium text-[#6c6a61]">{job.company}</span>
+          <span className="text-xs font-medium text-muted-foreground">{job.company}</span>
         </div>
         <StatusChip
           label={job.statusLabel}
           status={job.statusTone === "success" ? "secured" : "draft"}
-          className="rounded-full border-[#d7d2ba] bg-[#fffdf1] px-2.5 py-1 text-[10px] font-medium text-[#6c6a61]"
+          className="rounded-badge px-2.5 py-1 text-[10px]"
         />
       </div>
 
-      <div className="mb-1 text-[15px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1a1a1a]">
+      <div className="mb-1 text-[15px] font-semibold leading-[1.25] tracking-[-0.015em] text-foreground">
         {job.title}
       </div>
-      <p className="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-[#6c6a61]">
+      <p className="mb-2.5 flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
         <span>{job.publishedAt}</span>
         <span aria-hidden="true">·</span>
         <span>{job.location}</span>
       </p>
 
       <p
-        className="mb-2 text-[12px] leading-5 text-[#6c6a61]"
+        className="mb-2 text-xs leading-5 text-muted-foreground"
         style={{
           display: "-webkit-box",
           WebkitBoxOrient: "vertical",
@@ -344,18 +254,18 @@ function JobCardView({ index, job }: { index: number; job: JobCard }) {
 
       <div className="flex flex-wrap gap-2">
         {job.tags.map((tag) => (
-          <span className={overviewCardTagClassName} key={tag}>
+          <Badge key={tag} tone="neutral" className="px-2 py-0.5 text-[11px]">
             {tag}
-          </span>
+          </Badge>
         ))}
       </div>
 
       <div className="mt-auto flex items-end justify-between gap-2.5 pt-3">
         <span className="shrink-0 whitespace-nowrap">
-          <span className="text-[11px] font-medium text-[#a19d92]">Earned </span>
-          <strong className="text-[15px] font-semibold tracking-[-0.02em] text-[#1a1a1a]">{job.earned}</strong>
+          <span className="text-[11px] font-medium text-muted-foreground">Earned </span>
+          <strong className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">{job.earned}</strong>
         </span>
-        <span className="flex items-center gap-1 text-[12px] font-medium text-[#6c6a61] transition-opacity duration-200 group-hover:opacity-80">
+        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground transition-opacity duration-200 group-hover:opacity-80">
           View
           <ExternalLink className="-rotate-45 h-[13px] w-[13px] transition-transform duration-200 group-hover:-translate-y-0.5" />
         </span>
@@ -366,12 +276,12 @@ function JobCardView({ index, job }: { index: number; job: JobCard }) {
 
 function EmptyJobsState({ tabLabel }: { tabLabel: string }) {
   return (
-    <div className={overviewEmptyCardBaseClassName} style={overviewEmptyCardStyle}>
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#d7d2ba] bg-[#fffdf1] text-[#6c6a61]">
+    <div className={overviewEmptyCardBaseClassName}>
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
         <CircleDashed className="h-5 w-5" />
       </div>
-      <p className="mt-4 text-[15px] font-semibold text-[#1a1a1a]">Aucune opportunité dans {tabLabel}</p>
-      <p className="mt-2 max-w-[24rem] text-[14px] leading-6 text-[#6c6a61]">
+      <p className="mt-4 text-[15px] font-semibold text-foreground">Aucune opportunité dans {tabLabel}</p>
+      <p className="mt-2 max-w-[24rem] text-sm leading-6 text-muted-foreground">
         Synchronise des jobs depuis LinkedIn ou un autre connecteur pour remplir cette section.
       </p>
     </div>
@@ -384,12 +294,12 @@ function ProgressRing({ value, max }: { value: number; max: number }) {
   return (
     <div
       aria-label={`${value}/${max}`}
-      className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white"
+      className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-card"
       style={{
-        background: `conic-gradient(#1d9e75 ${percentage * 360}deg, #e8e8e8 0deg)`,
+        background: `conic-gradient(rgb(var(--color-success)) ${percentage * 360}deg, rgb(var(--color-border)) 0deg)`,
       }}
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f9f7ed] text-[12px] font-semibold text-[#6c6a61]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
         {value}/{max}
       </div>
     </div>
@@ -398,7 +308,7 @@ function ProgressRing({ value, max }: { value: number; max: number }) {
 
 function UtilityPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
-    <div className="marketing-soft-badge inline-flex items-center gap-2 rounded-[14px] border px-4 py-2 text-[14px] font-medium">
+    <div className="inline-flex items-center gap-2 rounded-badge border border-border bg-muted px-4 py-2 text-sm font-medium text-muted-foreground">
       {icon}
       {label}
     </div>

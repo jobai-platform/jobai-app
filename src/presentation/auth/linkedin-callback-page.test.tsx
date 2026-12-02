@@ -51,7 +51,7 @@ describe("LinkedInCallbackPage", () => {
   });
 
   it("shows the Freemium welcome toast for a new user", async () => {
-    window.sessionStorage.setItem("state", "expected-state");
+    window.sessionStorage.setItem("sovrum.auth.oauthState", "expected-state");
     const callback = renderCallback(
       "code=linkedin-code&state=expected-state",
       vi.fn().mockResolvedValue({ isNewUser: true }),
@@ -70,7 +70,7 @@ describe("LinkedInCallbackPage", () => {
   });
 
   it("redirects existing users without the Freemium welcome toast", async () => {
-    window.sessionStorage.setItem("state", "expected-state");
+    window.sessionStorage.setItem("sovrum.auth.oauthState", "expected-state");
     renderCallback(
       "code=linkedin-code&state=expected-state",
       vi.fn().mockResolvedValue({ isNewUser: false }),
@@ -84,7 +84,7 @@ describe("LinkedInCallbackPage", () => {
   });
 
   it("handles D9 email conflicts with redirect and toast", async () => {
-    window.sessionStorage.setItem("state", "expected-state");
+    window.sessionStorage.setItem("sovrum.auth.oauthState", "expected-state");
     renderCallback(
       "code=linkedin-code&state=expected-state",
       vi.fn().mockRejectedValue({
@@ -97,7 +97,7 @@ describe("LinkedInCallbackPage", () => {
       expect(replace).toHaveBeenCalledWith("/login?reason=email_already_used");
     });
 
-    expect(window.sessionStorage.getItem("state")).toBeNull();
+    expect(window.sessionStorage.getItem("sovrum.auth.oauthState")).toBeNull();
     expect(showToast).toHaveBeenCalledWith(
       "error",
       "Cette adresse email est déjà utilisée.",

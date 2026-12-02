@@ -16,6 +16,7 @@ import {
 } from "@/domain/auth/auth-errors";
 import type {
   AuthRepository,
+  LinkedInOAuthAuthorization,
   LinkedInOAuthCallbackInput,
   LinkedInOAuthCallbackResult,
   LoginCredentials,
@@ -31,20 +32,31 @@ import { env } from "@/shared/config/env";
 
 const COOKIE_REFRESH_TOKEN = "__cookie_refresh_token__";
 
-type AccessTokenDto = {
+type TokenPairDto = {
   accessToken?: string;
   access_token?: string;
   tokenType?: string;
   token_type?: string;
+  refreshToken?: string;
+  refresh_token?: string;
 };
 
-type RegisterDto = AccessTokenDto & {
+type AuthResponseDto = TokenPairDto & {
+  tokens?: TokenPairDto;
+};
+
+type RegisterDto = AuthResponseDto & {
   user: AuthUser;
 };
 
-type LinkedInOAuthCallbackDto = AccessTokenDto & {
+type LinkedInOAuthCallbackDto = AuthResponseDto & {
   isNewUser?: boolean;
   is_new_user?: boolean;
+};
+
+type LinkedInAuthUrlDto = {
+  authorization_url: string;
+  state: string;
 };
 
 type AvatarUploadResponseDto = {
@@ -89,7 +101,7 @@ export class HttpAuthRepository implements AuthRepository {
         password: credentials.password,
         username: credentials.email,
       });
-      const response = await this.client.post<AccessTokenDto>("/auth/token", body, {
+      const response = await this.client.post<AuthResponseDto>("/auth/token", body, {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
@@ -147,7 +159,7 @@ export class HttpAuthRepository implements AuthRepository {
     void refreshToken;
 
     try {
-      const response = await this.client.post<AccessTokenDto>("/auth/refresh", undefined, {
+      const response = await this.client.post<AuthResponseDto>("/auth/refresh", undefined, {
         skipAuthRefresh: true,
         withCredentials: true,
       } as AxiosRequestConfig);
@@ -155,6 +167,22 @@ export class HttpAuthRepository implements AuthRepository {
       const currentSession = this.sessionStore.getSession();
       const user = currentSession?.user ?? await this.fetchUserWithAccessToken(accessToken);
       return toAuthSessionFromToken(accessToken, user);
+    } catch (error) {
+      throw toAuthError(error);
+    }
+  }
+
+  async getLinkedInAuthorizationUrl(redirectUri: string): Promise<LinkedInOAuthAuthorization> {
+    try {
+      const response = await this.client.get<LinkedInAuthUrlDto>("/auth/linkedin", {
+        params: { redirect_uri: redirectUri },
+        skipAuthRefresh: true,
+      } as AxiosRequestConfig);
+
+      return {
+        authorizationUrl: response.data.authorization_url,
+        state: response.data.state,
+      };
     } catch (error) {
       throw toAuthError(error);
     }
@@ -241,7 +269,7 @@ export class HttpAuthRepository implements AuthRepository {
     }
   }
 
-  private async createSessionFromAccessToken(dto: AccessTokenDto): Promise<AuthSession> {
+  private async createSessionFromAccessToken(dto: AuthResponseDto): Promise<AuthSession> {
     const accessToken = getAccessToken(dto);
     const user = await this.fetchUserWithAccessToken(accessToken);
     return toAuthSessionFromToken(accessToken, user);
@@ -394,8 +422,9 @@ function toAuthSessionFromToken(accessToken: string, user: AuthUser): AuthSessio
   };
 }
 
-function getAccessToken(dto: AccessTokenDto): string {
-  const accessToken = dto.accessToken ?? dto.access_token;
+function getAccessToken(dto: AuthResponseDto): string {
+  const tokenPair = dto.tokens ?? dto;
+  const accessToken = tokenPair.accessToken ?? tokenPair.access_token;
   if (!accessToken) {
     throw new AuthError("Invalid auth response");
   }
@@ -420,7 +449,14 @@ function toAuthError(error: unknown) {
   }
 
   if (error.response?.status === 409) {
-    return new ConflictError();
+    const response = error.response.data as
+      | { code?: string; reason?: string; detail?: { code?: string; reason?: string } }
+      | undefined;
+    const code = response?.code ?? response?.reason ?? response?.detail?.code ?? response?.detail?.reason;
+    return new ConflictError(
+      code === "email_already_used" ? "Cette adresse email est déjà utilisée." : undefined,
+      code,
+    );
   }
 
   if (error.response?.status === 422) {

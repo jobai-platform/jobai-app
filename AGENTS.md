@@ -76,3 +76,18 @@ Available frontend workflows:
 - `/review bo|po|qa [scope]`: run a role-specific review.
 - `/branch`, `/commit`, `/pr`, `/ship`: Git/GitHub workflows driven by Linear `gitBranchName`.
 - `jobai-frontend` skill: general repository rules for frontend work.
+
+## Documentation rules
+
+- Project-wide documentation belongs in the root `docs/`; design-system contracts belong in `../design-system/Docs/`.
+- Keep frontend-only implementation notes in `frontend-app/docs/`, organized by bounded context or technical concern. Do not duplicate the canonical design-system contract there.
+- When implementing a validated design-system change, link to the relevant document in `../design-system/Docs/` and record any parity gap for Hephaestus.
+- New documents must state owner, status, source of truth, scope, and relevant Linear ticket. Update the nearest README/index when adding or moving files.
+
+## Linear ticket lifecycle
+
+- Before implementation, Atlas checks the Linear branch. If it does not exist, Atlas fast-forward pulls `develop` and creates the ticket branch from `origin/develop`; Atlas never works directly on `main` or `develop`.
+- Atlas moves the ticket to `In Progress` before starting work through the local `ticket` skill.
+- Atlas moves it to `In Review` after implementation, checks and handoff are complete.
+- Required reviewers for engineering tickets are `QA|PO|BO`.
+- Atlas does not move the ticket to `Done` until all required reviewers have explicitly accepted it.

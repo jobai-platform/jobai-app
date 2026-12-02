@@ -62,6 +62,10 @@ export class FakeAuthRepository implements AuthRepository {
       throw new InvalidTokenError();
     }
 
+    if (input.token === "network-error-token") {
+      throw new Error("Simulated reset-password network error");
+    }
+
     return Promise.resolve();
   }
 
@@ -74,6 +78,13 @@ export class FakeAuthRepository implements AuthRepository {
       ...demoSession,
       accessToken: "fake-refreshed-session-token",
       refreshToken,
+    };
+  }
+
+  async getLinkedInAuthorizationUrl(redirectUri: string) {
+    return {
+      authorizationUrl: `https://www.linkedin.com/oauth/v2/authorization?redirect_uri=${encodeURIComponent(redirectUri)}`,
+      state: "fake-linkedin-state",
     };
   }
 

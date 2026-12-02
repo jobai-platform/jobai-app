@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createApplicationServices } from "@/shared/api/composition-root";
 import { showToast } from "@/shared/ui/toast";
 
-const LINKEDIN_STATE_STORAGE_KEY = "state";
+const LINKEDIN_STATE_STORAGE_KEY = "sovrum.auth.oauthState";
+const LEGACY_LINKEDIN_STATE_STORAGE_KEY = "state";
 
 type LinkedInOAuthUseCase = {
   callback(code: string, redirectUri: string, state: string): Promise<{ isNewUser: boolean }>;
@@ -43,11 +44,13 @@ export function LinkedInCallbackPage({
 
       const code = searchParams.get("code");
       const state = searchParams.get("state");
-      const expectedState = window.sessionStorage.getItem(LINKEDIN_STATE_STORAGE_KEY);
+      const expectedState =
+        window.sessionStorage.getItem(LINKEDIN_STATE_STORAGE_KEY) ??
+        window.sessionStorage.getItem(LEGACY_LINKEDIN_STATE_STORAGE_KEY);
 
       if (!code || !state || state !== expectedState) {
         console.warn("LinkedIn OAuth callback rejected because CSRF state is invalid.");
-        window.sessionStorage.clear();
+        clearLinkedInState();
         router.replace("/login");
         return;
       }
@@ -61,7 +64,7 @@ export function LinkedInCallbackPage({
           return;
         }
 
-        window.sessionStorage.removeItem(LINKEDIN_STATE_STORAGE_KEY);
+        clearLinkedInState();
 
         if (result.isNewUser) {
           showToast("success", "Bienvenue, plan Freemium");
@@ -74,7 +77,7 @@ export function LinkedInCallbackPage({
         }
 
         if (isEmailAlreadyUsedConflict(error)) {
-          window.sessionStorage.removeItem(LINKEDIN_STATE_STORAGE_KEY);
+          clearLinkedInState();
           showToast("error", "Cette adresse email est déjà utilisée.");
           router.replace("/login?reason=email_already_used");
           return;
@@ -96,6 +99,11 @@ export function LinkedInCallbackPage({
       <p className="text-[15px] text-[#606060]">Connexion LinkedIn en cours...</p>
     </main>
   );
+}
+
+function clearLinkedInState() {
+  window.sessionStorage.removeItem(LINKEDIN_STATE_STORAGE_KEY);
+  window.sessionStorage.removeItem(LEGACY_LINKEDIN_STATE_STORAGE_KEY);
 }
 
 function isEmailAlreadyUsedConflict(error: unknown) {

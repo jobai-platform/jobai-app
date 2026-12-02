@@ -155,7 +155,7 @@ test.describe("Sprint 1 auth golden paths", () => {
     await typeInto(page, 'input[name="email"]', "not-an-email");
     await expect(page.getByText(/adresse email invalide/i)).toBeVisible();
     // Then clear the field (set to empty string)
-    await typeInto(page, 'input[name="email"]', "");
+    await page.locator('input[name="email"]').fill("");
     // The error should still be visible since empty string is also invalid email
     await expect(page.getByText(/adresse email invalide/i)).toBeVisible();
   });
@@ -240,23 +240,15 @@ test.describe("Sprint 1 auth golden paths", () => {
   });
 
   test("GP6 Scenario 22: reset-password network error shows operational message", async ({ page }) => {
-    // This would require mocking the service to return an error
-    // For now, we note that unit tests cover this scenario
-    // In a real implementation with mocking, we would:
-    // 1. Mock authRepository.resetPassword to reject with an error
-    // 2. Verify the operational error message is shown
-    // 3. Verify form fields are cleared for security
-    // Since we're using fake repo without easy error injection, we skip in E2E
-    // but rely on unit tests for this coverage
-
-    // Placeholder test that documents the expectation
-    await page.goto("/reset-password?token=valid-reset-token");
+    await page.goto("/reset-password?token=network-error-token");
     await typeInto(page, 'input[name="password"]', strongPassword);
     await typeInto(page, 'input[name="confirmPassword"]', strongPassword);
-    // In real test with mocked error:
-    // await page.getByRole("button", { name: /réinitialiser le mot de passe/i }).click();
-    // await expect(page.getByText(/impossible de réinitialiser le mot de passe/i)).toBeVisible();
-    // await expect(page.locator('input[name="password"]")).toHaveValue('');
-    // await expect(page.locator('input[name="confirmPassword"]")).toHaveValue('');
+    await page.getByRole("button", { name: /réinitialiser le mot de passe/i }).click();
+
+    await expect(
+      page.getByText(/impossible de réinitialiser le mot de passe pour le moment/i),
+    ).toBeVisible();
+    await expect(page.locator('input[name="password"]')).toHaveValue("");
+    await expect(page.locator('input[name="confirmPassword"]')).toHaveValue("");
   });
 });
