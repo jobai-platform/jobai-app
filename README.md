@@ -11,7 +11,7 @@ Next.js App Router frontend for JobAI, a Swiss Sovereign AI career-agent platfor
 - Vitest, Testing Library
 - Playwright smoke tests
 - Storybook
-- Sentry dependency installed, initialization pending real DSN
+- Sentry observability with privacy-first scrubbing and accessible error fallbacks
 
 ## Architecture
 
@@ -61,6 +61,23 @@ Install Playwright browsers once if needed:
 ```bash
 pnpm exec playwright install chromium
 ```
+
+## Sentry observability
+
+Sentry is enabled only for production builds deployed to the `develop` or `production`
+environment, when `NEXT_PUBLIC_SENTRY_DSN` is present and `NEXT_PUBLIC_SENTRY_ENABLED` is not
+`false`. It is disabled by default in local development, tests, and preview builds.
+`sendDefaultPii` is disabled, and the `beforeSend` hook removes emails, authorization tokens,
+CV metadata, and API payloads before an event leaves the app.
+
+Configure these environment variables without committing their values:
+
+- `NEXT_PUBLIC_SENTRY_DSN`: Sentry project DSN.
+- `NEXT_PUBLIC_SENTRY_ENVIRONMENT`: set to exactly `develop` or `production`; other values
+  disable Sentry.
+- `NEXT_PUBLIC_SENTRY_ENABLED`: optional explicit kill switch; set to `false` to disable.
+- `SENTRY_AUTH_TOKEN`: optional CI-only token for source map upload.
+- `SENTRY_ORG` and `SENTRY_PROJECT`: optional CI-only source map upload identifiers.
 
 ## Product Principles
 
