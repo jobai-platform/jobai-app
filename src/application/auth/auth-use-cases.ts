@@ -36,7 +36,7 @@ const linkedInOAuthSchema = z.object({
 });
 
 const linkedInOAuthStartSchema = z.object({
-  state: z.string().min(1),
+  redirectUri: z.string().url(),
 });
 
 function toTokens(session: AuthSession): AuthTokens {
@@ -155,10 +155,11 @@ export function createAuthUseCases(
       notifyUserUpdated(updatedUser);
       return updatedUser;
     },
-    startLinkedInOAuth: async (input: { state: string }) => {
+    startLinkedInOAuth: async (input: { redirectUri: string }) => {
       const parsed = linkedInOAuthStartSchema.parse(input);
-      sessionStore.saveOAuthState(parsed.state);
-      return parsed.state;
+      const authorization = await authRepository.getLinkedInAuthorizationUrl(parsed.redirectUri);
+      sessionStore.saveOAuthState(authorization.state);
+      return authorization.authorizationUrl;
     },
     linkedInOAuth: async (input: { code: string; redirectUri: string; state: string }) => {
       const parsed = linkedInOAuthSchema.parse(input);

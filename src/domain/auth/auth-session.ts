@@ -17,6 +17,9 @@ export type AuthUser = {
   email: string;
   name: string;
   username?: string;
+  linkedin_id?: string | null;
+  linkedin_url?: string | null;
+  created_at?: string | null;
   first_name?: string;
   last_name?: string;
   avatar_url?: string | null;

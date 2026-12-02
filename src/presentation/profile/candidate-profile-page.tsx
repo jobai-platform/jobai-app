@@ -44,6 +44,7 @@ import { createApplicationServices, type ApplicationServices } from "@/shared/ap
 import { Badge, Button, Input, StatusChip, Tabs, TabsList, TabsTrigger } from "@/shared/ui";
 import { showToast } from "@/shared/ui/toast";
 import { UserAvatar } from "@/shared/ui/user-avatar";
+import { isRemoteAvatarUrl } from "@/shared/auth/avatar-url";
 import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
 import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
@@ -106,6 +107,8 @@ type CandidateIdentity = {
   firstName: string;
   fullName: string;
   lastName: string;
+  createdAt?: string | null;
+  linkedinUrl?: string | null;
   plan?: string | null;
   username: string;
 };
@@ -175,6 +178,14 @@ export function CandidateProfilePage() {
       };
     }
 
+    if (isRemoteAvatarUrl(session.user.avatar_url)) {
+      setAvatarPreviewUrl(session.user.avatar_url);
+      setAvatarPreviewError(null);
+      return () => {
+        active = false;
+      };
+    }
+
     void servicesRef.current!.auth
       .getAvatar(session.user.id)
       .then((asset) => {
@@ -213,7 +224,7 @@ export function CandidateProfilePage() {
   if (isSessionLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-sm font-medium text-[#7b7666]">Chargement de la session...</p>
+        <p className="text-sm font-medium text-muted-foreground">Chargement de la session...</p>
       </div>
     );
   }
@@ -304,7 +315,7 @@ export function CandidateProfilePanel({
   const lastUpdatedSummary = profile ? new Date(profile.updatedAt).toLocaleString("fr-CH") : "Non disponible";
   const profileLocationSummary = profile?.preferredLocations[0] ?? "Non renseignée";
   const profileIdentitySummary = profileIsComplete ? "Verified" : "Pending";
-  const profileJoinedSummary = profile ? formatJoinedSummary(profile.createdAt) : "Non disponible";
+  const profileJoinedSummary = formatJoinedSummary(editableCandidateIdentity.createdAt ?? profile?.createdAt);
   const subscriptionSnapshot = useMemo(() => getSubscriptionSnapshot(billingOverview), [billingOverview]);
   const selectedLanguage = watch("language");
   const candidateEmail = candidateIdentity.email;
@@ -417,7 +428,7 @@ export function CandidateProfilePanel({
   if (isLoading && !profile) {
     return (
       <div className="grid min-h-[60vh] place-items-center">
-        <p className="text-sm font-medium text-[#7b7666]">Chargement du profil candidat...</p>
+        <p className="text-sm font-medium text-muted-foreground">Chargement du profil candidat...</p>
       </div>
     );
   }
@@ -522,53 +533,49 @@ export function CandidateProfilePanel({
                   }
                 })}
               >
-                <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <InputWithHint
-                    autoComplete="given-name"
-                    className="h-9"
-                    error={errors.firstName?.message}
-                    hint="Votre prénom légal tel qu'il apparaît sur les documents officiels"
-                    label="Prénom"
-                    placeholder="Saisissez votre prénom"
-                    {...register("firstName")}
-                  />
-                  <InputWithHint
-                    autoComplete="family-name"
-                    className="h-9"
-                    error={errors.lastName?.message}
-                    hint="Votre nom de famille légal tel qu'il apparaît sur les documents officiels"
-                    label="Nom de famille"
-                    placeholder="Saisissez votre nom de famille"
-                    {...register("lastName")}
-                  />
-                </div>
+                <div className="grid items-start gap-8 lg:grid-cols-2">
+                  <div className="space-y-8">
+                  <div className="space-y-4">
+                    <InputWithHint
+                      autoComplete="given-name"
+                      className="h-9"
+                      error={errors.firstName?.message}
+                      hint="Votre prénom légal tel qu'il apparaît sur les documents officiels"
+                      label="Prénom"
+                      placeholder="Saisissez votre prénom"
+                      {...register("firstName")}
+                    />
+                    <InputWithHint
+                      autoComplete="family-name"
+                      className="h-9"
+                      error={errors.lastName?.message}
+                      hint="Votre nom de famille légal tel qu'il apparaît sur les documents officiels"
+                      label="Nom de famille"
+                      placeholder="Saisissez votre nom de famille"
+                      {...register("lastName")}
+                    />
+                  </div>
 
-                <div className="mb-6">
-                  <Input
-                    autoComplete="username"
-                    error={errors.username?.message}
-                    label="Nom d'utilisateur"
-                    placeholder="Saisissez votre nom d'utilisateur"
-                    {...register("username")}
-                  />
-                </div>
+                  <div className="space-y-4">
+                    <Input
+                      autoComplete="username"
+                      error={errors.username?.message}
+                      label="Nom d'utilisateur"
+                      placeholder="Saisissez votre nom d'utilisateur"
+                      {...register("username")}
+                    />
+                    <LanguageCombobox
+                      error={errors.language?.message}
+                      label="Langue"
+                      value={selectedLanguage}
+                      onChange={(nextValue) => {
+                        setValue("language", nextValue, { shouldDirty: true, shouldValidate: true });
+                      }}
+                    />
+                  </div>
+                  </div>
 
-                <div className="mb-6">
-                  <LanguageCombobox
-                    error={errors.language?.message}
-                    label="Langue"
-                    value={selectedLanguage}
-                    onChange={(nextValue) => {
-                      setValue("language", nextValue, { shouldDirty: true, shouldValidate: true });
-                    }}
-                  />
-                </div>
-
-                <div className="flex justify-end pt-4">
-                  <Button disabled={!isDirty} loading={isSaving} type="submit">
-                    Enregistrer les modifications
-                  </Button>
-                </div>
+                  <div>
                 {rootError ? <InlineError>{rootError}</InlineError> : null}
 
                 <ProfileSection description="Mettez à jour votre photo de profil" title="Photo de profil">
@@ -830,9 +837,17 @@ export function CandidateProfilePanel({
                     type="file"
                   />
                 </ProfileSection>
+                  </div>
+                </div>
 
-                <ProfileSection description="Cette action ferme votre session sur ce navigateur." title="Déconnexion">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+                <div className="flex justify-end pt-4">
+                  <Button disabled={!isDirty} loading={isSaving} type="submit">
+                    Enregistrer les modifications
+                  </Button>
+                </div>
+
+                <ProfileSection
+                  actions={
                     <Button
                       loading={isLogoutLoading}
                       onClick={async () => {
@@ -851,8 +866,10 @@ export function CandidateProfilePanel({
                       <LogOut className="h-4 w-4" />
                       Se déconnecter
                     </Button>
-                  </div>
-                </ProfileSection>
+                  }
+                  description="Cette action ferme votre session sur ce navigateur."
+                  title="Déconnexion"
+                />
               </form>
             </section>
               </div>
@@ -860,24 +877,24 @@ export function CandidateProfilePanel({
 
             {activeTab === "#subscription" ? (
               <section id="subscription" className="space-y-6 scroll-mt-24">
-                {billingError ? <p className="rounded-2xl border border-[#ffd1d1] bg-[#fff7f7] p-4 text-sm text-[#a52a2a]">{billingError}</p> : null}
-                <div className="rounded-[28px] border border-[#e9ddff] bg-[linear-gradient(135deg,#f6f1ff_0%,#fbfaff_58%,#ffffff_100%)] p-5 shadow-[0_10px_30px_rgba(111,76,255,0.08)] sm:p-6">
+                {billingError ? <p className="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{billingError}</p> : null}
+                <div className="rounded-card border border-primary/15 bg-card p-card shadow-panel sm:p-6">
                   <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex h-7 items-center rounded-full border border-[#e0d2ff] bg-[#f0e8ff] px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#6f4cff]">
+                        <Badge tone="blue" className="h-7 px-3 text-[11px] uppercase tracking-[0.16em]">
                           Souscription
-                        </span>
+                        </Badge>
                         <StatusChip label={subscriptionSnapshot.statusLabel} status={subscriptionSnapshot.status} />
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-sm font-medium text-[#5f5a73]">Plan actuel</p>
+                        <p className="text-sm font-medium text-muted-foreground">Plan actuel</p>
                         <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-                          <h2 className="text-4xl font-semibold tracking-[-0.04em] text-[#1f1f1f] sm:text-[50px]">
+                          <h2 className="text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-[50px]">
                             {subscriptionSnapshot.price}
                           </h2>
-                          <span className="pb-1 text-sm font-medium text-[#8d85a8]">{subscriptionSnapshot.cadence}</span>
+                          <span className="pb-1 text-sm font-medium text-muted-foreground">{subscriptionSnapshot.cadence}</span>
                         </div>
                       </div>
 
@@ -895,7 +912,7 @@ export function CandidateProfilePanel({
 
                     <div className="grid gap-2 sm:w-full sm:max-w-[250px]">
                       <Button
-                        className="h-11 w-full rounded-full border-[#d6c8ff] bg-transparent text-[#3c2ef0] hover:border-[#c2b1ff] hover:bg-[#f3edff] hover:text-[#2d1fd1]"
+                        className="h-11 w-full"
                         disabled
                         variant="secondary"
                       >
@@ -903,7 +920,7 @@ export function CandidateProfilePanel({
                         Gestion de la facturation bientôt disponible
                       </Button>
                       <Button
-                        className="h-11 w-full rounded-full border-[#d6c8ff] bg-transparent text-[#3c2ef0] hover:border-[#c2b1ff] hover:bg-[#f3edff] hover:text-[#2d1fd1]"
+                        className="h-11 w-full"
                         disabled
                         variant="secondary"
                       >
@@ -911,7 +928,7 @@ export function CandidateProfilePanel({
                         Historique affiché ci-dessous
                       </Button>
                       <Button
-                        className="h-11 w-full rounded-full border-[#ffb0b0] bg-transparent text-[#ff2d2d] hover:border-[#ff9191] hover:bg-[#fff3f3] hover:text-[#ea1d1d]"
+                        className="h-11 w-full"
                         disabled
                         variant="danger"
                       >
@@ -921,7 +938,7 @@ export function CandidateProfilePanel({
                     </div>
                   </div>
 
-                  <div className="mt-6 grid gap-3 text-sm text-[#5f5a73] sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="mt-6 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2 xl:grid-cols-3">
                     <SubscriptionMetaCard
                       icon={<CalendarClock className="h-4 w-4" />}
                       label="Prochain paiement"
@@ -1296,14 +1313,14 @@ function SimpleNotice({
   title,
 }: {
   action: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   title: string;
 }) {
   return (
-    <section className="space-y-4 border border-[#efe8d3] bg-[#fffdf8] px-6 py-5">
+    <section className="space-y-4 rounded-card border border-border bg-card p-card shadow-panel">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold text-[#1f1f1f]">{title}</h2>
-        <p className="text-sm leading-6 text-[#5b5b5b]">{children}</p>
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <p className="text-sm leading-6 text-muted-foreground">{children}</p>
       </div>
       <div>{action}</div>
     </section>
@@ -1323,13 +1340,15 @@ function CandidateProfileHeader({
   joinedSummary: string;
   locationSummary: string;
 }) {
+  const linkedinProfileUrl = candidateIdentity.linkedinUrl;
+
   return (
     <section className="pt-2 sm:pt-4">
       <div className="flex items-start gap-2.5 sm:gap-3.5">
-        <span className="relative flex size-11 shrink-0 overflow-hidden rounded-xl sm:size-14">
+        <span className="relative flex size-11 shrink-0 overflow-hidden rounded-full sm:size-14">
           <UserAvatar
             alt={candidateIdentity.fullName}
-            className="h-full w-full rounded-xl"
+            className="h-full w-full rounded-full"
             name={candidateIdentity.fullName}
             src={avatarUrl}
           />
@@ -1452,14 +1471,28 @@ function CandidateProfileHeader({
             >
               <span className="text-[10px] font-semibold">G</span>
             </div>
-            <div
-              className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 transition-all hover:z-50 hover:scale-110"
-              data-state="closed"
-              data-slot="tooltip-trigger"
-              style={{ marginLeft: -6, zIndex: 1 }}
-            >
-              <span className="text-[10px] font-semibold text-[#0077B5]">in</span>
-            </div>
+            {linkedinProfileUrl ? (
+              <a
+                aria-label="Ouvrir le profil LinkedIn"
+                className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 text-[#0077B5] transition-all hover:z-50 hover:scale-110 hover:bg-primary/10 focus-visible:z-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+                href={linkedinProfileUrl}
+                rel="noreferrer"
+                style={{ marginLeft: -6, zIndex: 1 }}
+                target="_blank"
+              >
+                <span className="text-[10px] font-semibold">in</span>
+              </a>
+            ) : (
+              <div
+                aria-label="Profil LinkedIn non associé"
+                className="bg-muted border-background relative flex size-8 items-center justify-center rounded-full border-2 text-muted-foreground/40"
+                data-state="closed"
+                data-slot="tooltip-trigger"
+                style={{ marginLeft: -6, zIndex: 1 }}
+              >
+                <span className="text-[10px] font-semibold">in</span>
+              </div>
+            )}
             <Link
               className="text-muted-foreground/50 hover:text-muted-foreground hover:border-muted-foreground/30 relative flex size-8 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-dashed transition-colors"
               data-state="closed"
@@ -1486,24 +1519,24 @@ function ProfileSection({
   ...props
 }: {
   actions?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   description: string;
   className?: string;
   id?: string;
   title: string;
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={["border-t border-[#efe8d3] pt-6 mb-6", className ?? ""].join(" ")} id={id} {...props}>
+    <section className={["mb-6 border-t border-border pt-6", className ?? ""].join(" ")} id={id} {...props}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h3 className="text-lg font-semibold text-[#1f1f1f]">{title}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{title}</h3>
           {description ?
-            <p className="text-sm leading-6 text-[#5b5b5b]">{description}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{description}</p>
           : null}
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>
-      <div className="mt-5">{children}</div>
+      {children ? <div className="mt-5">{children}</div> : null}
     </section>
   );
 }
@@ -1636,9 +1669,9 @@ function LanguageCombobox({
   }, []);
 
   return (
-    <div className="mb-6" ref={rootRef}>
+    <div ref={rootRef}>
       <label
-        className="peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-muted-foreground mb-1.5 block text-xs font-semibold"
+        className="text-sm font-semibold text-foreground"
         id={labelId}
       >
         {label}
@@ -1648,7 +1681,7 @@ function LanguageCombobox({
         aria-controls={menuId}
         aria-haspopup="menu"
         aria-labelledby={labelId}
-        className="inline-flex h-10 w-full cursor-pointer select-none items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+        className="mt-2 inline-flex h-12 w-full cursor-pointer select-none items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
         data-slot="dropdown-menu-trigger"
         data-state={isOpen ? "open" : "closed"}
         id="language-combobox"
@@ -1735,7 +1768,9 @@ function formatSalaryRange(profile: CandidateProfile | null) {
   return `${min} à ${max}`;
 }
 
-function formatJoinedSummary(createdAt: string) {
+function formatJoinedSummary(createdAt?: string | null) {
+  if (!createdAt) return "Non disponible";
+
   return new Intl.DateTimeFormat("en-US", {
     month: "long",
     year: "numeric",
@@ -1749,6 +1784,9 @@ function formatFileSummary(upload: CandidateCvUploadResult) {
 function createCandidateIdentity(source: {
   avatar_url?: string | null;
   email?: string | null;
+  linkedin_id?: string | null;
+  linkedin_url?: string | null;
+  created_at?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   name?: string | null;
@@ -1768,13 +1806,31 @@ function createCandidateIdentity(source: {
 
   return {
     avatarUrl: source.avatar_url ?? null,
+    createdAt: source.created_at ?? null,
     email: safeEmail,
     firstName: safeFirstName || fallbackFirstName,
     fullName: displayName,
     lastName: safeLastName || fallbackLastName,
+    linkedinUrl: toLinkedInProfileUrl(source.linkedin_url, source.linkedin_id),
     plan: source.plan ?? null,
     username,
   };
+}
+
+export function toLinkedInProfileUrl(linkedinUrl?: string | null, linkedinId?: string | null) {
+  if (linkedinUrl) {
+    try {
+      const url = new URL(linkedinUrl);
+      if (url.protocol === "https:" && (url.hostname === "linkedin.com" || url.hostname.endsWith(".linkedin.com"))) {
+        return url.toString();
+      }
+    } catch {
+      // Fall through to the OAuth identifier compatibility path.
+    }
+  }
+
+  if (!linkedinId) return null;
+  return `https://www.linkedin.com/in/${encodeURIComponent(linkedinId)}`;
 }
 
 function getSubscriptionSnapshot(overview: BillingOverview | null) {
@@ -1839,13 +1895,13 @@ function SubscriptionMetaCard({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[#ebe2ff] bg-white px-4 py-3 shadow-[0_6px_20px_rgba(111,76,255,0.04)]">
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f1ebff] text-[#6f4cff]">
+    <div className="flex items-center gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-control">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-badge bg-primary/10 text-primary">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#867ca6]">{label}</p>
-        <p className="truncate text-sm font-medium text-[#1f1f1f]">{value}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-medium text-foreground">{value}</p>
       </div>
     </div>
   );

@@ -77,6 +77,13 @@ export class FakeAuthRepository implements AuthRepository {
     };
   }
 
+  async getLinkedInAuthorizationUrl(redirectUri: string) {
+    return {
+      authorizationUrl: `https://www.linkedin.com/oauth/v2/authorization?redirect_uri=${encodeURIComponent(redirectUri)}`,
+      state: "fake-linkedin-state",
+    };
+  }
+
   async me(): Promise<AuthSession["user"]> {
     return demoSession.user;
   }

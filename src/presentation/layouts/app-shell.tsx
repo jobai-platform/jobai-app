@@ -25,6 +25,7 @@ import { SessionExpiredError } from "@/domain/auth/auth-errors";
 import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { useTheme } from "@/shared/theme/theme-provider";
 import { UserAvatar } from "@/shared/ui/user-avatar";
+import { isRemoteAvatarUrl } from "@/shared/auth/avatar-url";
 
 type SessionUser = {
   name: string;
@@ -86,10 +87,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           user.name ||
           user.username ||
           user.email,
-        avatarUrl: null as string | null,
+        avatarUrl: isRemoteAvatarUrl(user.avatar_url) ? user.avatar_url : null,
       };
 
       if (!user.avatar_url) {
+        if (active) setSessionUser(nextUser);
+        return;
+      }
+
+      // LinkedIn avatars are public remote URLs returned by /users/me. Use them
+      // directly; only locally uploaded avatars need the authenticated binary
+      // endpoint below.
+      if (isRemoteAvatarUrl(user.avatar_url)) {
         if (active) setSessionUser(nextUser);
         return;
       }

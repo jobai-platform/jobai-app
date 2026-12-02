@@ -9,15 +9,15 @@ export default async function SearchAgentPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto min-h-full max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <header>
         <Badge tone="blue">SearchAgent</Badge>
-        <h1 className="mt-3 text-3xl font-black sm:text-4xl">Recherche assistée</h1>
-        <p className="mt-2 text-muted-foreground">
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Recherche assistée</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
           MVP skeleton: recommandations et validation utilisateur, pas de mass auto-apply.
         </p>
       </header>
-      <Card>
+      <Card className="shadow-panel">
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -39,7 +39,7 @@ export default async function SearchAgentPage() {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/40 p-4">
+    <div className="rounded-control border border-border bg-muted/40 p-card">
       <p className="text-sm font-semibold text-muted-foreground">{label}</p>
       <p className="mt-2 font-mono text-2xl font-semibold">{value}</p>
     </div>

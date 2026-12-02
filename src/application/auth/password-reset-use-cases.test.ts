@@ -23,6 +23,9 @@ class FakeAuthRepository implements AuthRepository {
   resetPassword = vi.fn<(input: ResetPasswordInput) => Promise<void>>();
   logout = vi.fn<() => Promise<void>>();
   refresh = vi.fn<(refreshToken: string) => Promise<AuthSession>>();
+  getLinkedInAuthorizationUrl = vi.fn<
+    (redirectUri: string) => Promise<{ authorizationUrl: string; state: string }>
+  >();
   linkedInOAuthCallback = vi.fn<
     (input: LinkedInOAuthCallbackInput) => Promise<AuthSession & { isNewUser: boolean }>
   >();

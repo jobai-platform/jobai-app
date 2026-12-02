@@ -1,33 +1,41 @@
 "use client";
 
-import { env } from "@/shared/config/env";
-
-const OAUTH_STATE_KEY = "sovrum.auth.oauthState";
-const LEGACY_OAUTH_STATE_KEY = "state";
+import { useState } from "react";
+import { createApplicationServices } from "@/shared/api/composition-root";
+import { showToast } from "@/shared/ui/toast";
 
 type LinkedInButtonProps = {
   className?: string;
-  createState?: () => string;
   navigate?: (url: string) => void;
+  startOAuth?: (redirectUri: string) => Promise<string>;
 };
 
 export function LinkedInButton({
   className,
-  createState = createOAuthState,
   navigate = (url) => window.location.assign(url),
+  startOAuth = defaultStartOAuth,
 }: LinkedInButtonProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleClick() {
+    setIsLoading(true);
+    try {
+      const redirectUri = `${window.location.origin}/auth/linkedin/callback`;
+      navigate(await startOAuth(redirectUri));
+    } catch {
+      showToast("error", "Impossible de démarrer la connexion LinkedIn.");
+      setIsLoading(false);
+    }
+  }
+
   return (
     <button
       className={
         className ??
         "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-primary bg-primary px-4 text-[14.5px] font-medium tracking-[-0.01em] text-[#fffff0] transition hover:bg-white hover:text-primary focus-visible:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       }
-      onClick={() => {
-        const state = createState();
-        window.sessionStorage.setItem(OAUTH_STATE_KEY, state);
-        window.sessionStorage.setItem(LEGACY_OAUTH_STATE_KEY, state);
-        navigate(buildLinkedInAuthUrl(state));
-      }}
+      disabled={isLoading}
+      onClick={() => void handleClick()}
       type="button"
     >
       <LinkedInMark className="h-[17px] w-[17px]" />
@@ -36,24 +44,8 @@ export function LinkedInButton({
   );
 }
 
-export function buildLinkedInAuthUrl(state: string) {
-  const baseUrl = env.apiBaseUrl?.replace(/\/$/, "") ?? "";
-  const endpoint = `${baseUrl}/auth/linkedin`;
-  const url = new URL(endpoint, window.location.origin);
-  url.searchParams.set("state", state);
-  url.searchParams.set(
-    "redirect_uri",
-    `${window.location.origin}/auth/linkedin/callback`,
-  );
-  return url.toString();
-}
-
-function createOAuthState() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+async function defaultStartOAuth(redirectUri: string) {
+  return createApplicationServices().auth.startLinkedInOAuth({ redirectUri });
 }
 
 function LinkedInMark({ className }: { className?: string }) {

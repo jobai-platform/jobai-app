@@ -20,9 +20,12 @@ export class ForbiddenError extends AuthError {
 }
 
 export class ConflictError extends AuthError {
-  constructor(message = "Account already exists") {
+  readonly code?: string;
+
+  constructor(message = "Account already exists", code?: string) {
     super(message);
     this.name = "ConflictError";
+    this.code = code;
   }
 }
 
