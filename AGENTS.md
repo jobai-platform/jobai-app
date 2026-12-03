@@ -8,23 +8,8 @@
 ## Scope
 
 - Work in this repository for frontend tasks only. Do not edit `../backend-api` unless the user explicitly asks for a cross-repo change.
-- Atlas must work in the official `/Users/rsantos/Lab/jobai/frontend-app` directory. `/private/tmp`, `/tmp`, external clones and unregistered temporary worktrees are forbidden for implementation, validation evidence, staging, commit or push. If launched elsewhere, stop and return to the official repository before changing or testing code.
 - User-facing product name is `Sovrum`; repo/code context can use `JobAI`.
 - Product posture: Swiss Sovereign AI, security-first, user-controlled workflows, quality over mass auto-apply.
-
-## Required product/design alignment
-
-Before implementing a ticket, Atlas must consult and cross-check:
-
-- **Miro** for the approved user journey, decisions, branches and edge cases;
-- **Figma** for screens, interactions, prototype behavior, components and tokens;
-- **Linear** for scope, acceptance criteria, status, dependencies and linked follow-up tickets;
-- **Notion** for product specifications and decisions;
-- repository documentation and the root `docs/` for implementation constraints and cross-repository decisions.
-
-These sources are complementary: Miro is the journey source of truth, Figma is the UX/UI source of truth, Linear orchestrates delivery, Notion carries product specifications, and the repository documents the implemented behavior. Any discrepancy must be recorded in Linear and resolved before coding. Atlas stays within `frontend-app`; backend changes belong to Forge unless a cross-repository task explicitly authorizes them.
-
-Atlas consumes Figma evidence but does not mutate the design-system file. Figma mutations belong to Athena/Hephaestus and must be performed in the installed Figma Desktop application through UI automation/CUA; Figma MCP/API and remote mutation tools are forbidden. If required frames, variants or node IDs are missing, Atlas must report the handoff as blocked or changes requested and must not invent evidence.
 
 ## Stack
 
@@ -76,19 +61,20 @@ Dependency direction: presentation/infrastructure can depend inward, but `src/do
 
 ## Codex Workflows
 
-Codex repo-local skills live in `.agents/skills/`.
-Ticket execution is centralized in the root `$ticket` skill; this repository
-keeps only frontend-specific skills.
+Codex slash commands live in `.codex/commands/`.
+Plugin-exposed Codex skills live in `skills/`; repo-local legacy skill ports can remain in `.codex/skills/`.
 Claude originals stay in `.claude/` for compatibility and should not be removed.
 
 Available frontend workflows:
 
-- `$feature <name>`: scaffold or implement a frontend feature with Clean Architecture.
-- `$component <Name>`: create a Sovrum component with states, Storybook story, and Vitest test.
-- `$connect-api <domain>`: connect frontend domain code to backend endpoints through adapters.
-- `$ticket <Linear URL|JOB-ID>`: analyze and execute a Linear ticket through the root workflow.
-- `$review bo|po|qa [scope]`: run a role-specific review.
-- `$git <pl|cm|ps|pr|ship> <JOB-ID> --repo frontend-app`: Git/GitHub workflow driven by Linear `gitBranchName`.
+- `/feature <name>`: scaffold or implement a frontend feature with Clean Architecture.
+- `/component <Name>`: create a Sovrum component with states, Storybook story, and Vitest test.
+- `/connect-api <domain>`: connect frontend domain code to backend endpoints through adapters.
+- `/ticket <Linear URL|JOB-ID>`: analyze a Linear ticket into an execution plan.
+- `/tdd <target>`: run a test-first implementation workflow.
+- `/audit [scope]`: audit frontend architecture boundaries.
+- `/review bo|po|qa [scope]`: run a role-specific review.
+- `/branch`, `/commit`, `/pr`, `/ship`: Git/GitHub workflows driven by Linear `gitBranchName`.
 - `jobai-frontend` skill: general repository rules for frontend work.
 
 ## Documentation rules
@@ -101,17 +87,7 @@ Available frontend workflows:
 ## Linear ticket lifecycle
 
 - Before implementation, Atlas checks the Linear branch. If it does not exist, Atlas fast-forward pulls `develop` and creates the ticket branch from `origin/develop`; Atlas never works directly on `main` or `develop`.
-- The root `$ticket` skill moves the ticket to `In Progress` before work starts.
+- Atlas moves the ticket to `In Progress` before starting work through the local `ticket` skill.
 - Atlas moves it to `In Review` after implementation, checks and handoff are complete.
 - Required reviewers for engineering tickets are `QA|PO|BO`.
 - Atlas does not move the ticket to `Done` until all required reviewers have explicitly accepted it.
-
-## Linear + GitHub integration
-
-- The Linear team is `JobAI Platform (JOB)` and the GitHub repository is `jobai-platform/jobai-app`.
-- Atlas must use `@GitHub` to check the remote branch, existing pull requests, reviewers, and CI checks for the Linear ticket.
-- Branches use `feature/job-XXX-short-subject`; commits and PR titles include `JOB-XXX`.
-- PR descriptions include `Fixes JOB-XXX` or `Part of JOB-XXX` and the Linear URL.
-- Start from `origin/develop` when no ticket branch exists. Never work directly on `main` or `develop`.
-- A local Git alias failure does not authorize bypassing the Linear/GitHub workflow. Invoke the root `$git` or `$git-ship` skill directly when needed.
-- Before commit, push, PR creation/update or merge, Atlas must explain the implementation and wait for Richardson’s explicit confirmation.
