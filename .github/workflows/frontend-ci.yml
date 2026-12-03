@@ -59,7 +59,8 @@ jobs:
   e2e:
     name: e2e chromium smoke
     needs: check
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support Chromium dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
