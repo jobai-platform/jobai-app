@@ -53,6 +53,9 @@ jobs:
         run: pnpm build
 
   deploy:
+    # Temporary JOB-162 bypass while backend audit deployments are in flight.
+    # Remove this condition when the backend preview access is restored.
+    if: ${{ github.ref != 'refs/heads/feature/job-162-atlas-implementer-le-parcours-profile' }}
     name: deploy feature preview
     needs: check
     runs-on: ubuntu-latest
