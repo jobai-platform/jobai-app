@@ -47,7 +47,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const loadingIndicator = loading ? (
       <span
         aria-hidden="true"
-        className="h-4 w-4 animate-spin rounded-badge border-2 border-current border-r-transparent opacity-80"
+        className="h-4 w-4 animate-spin rounded-badge border-2 border-current border-r-transparent opacity-80 motion-reduce:animate-none"
       />
     ) : null;
 

@@ -1,6 +1,6 @@
 import axios, { AxiosHeaders, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import type { BillingInvoice, BillingOverview, BillingProfile, BillingSubscription } from "@/domain/billing/billing-overview";
-import type { BillingRepository } from "@/domain/billing/billing-repository";
+import type { BillingRepository, CreateCheckoutSessionInput } from "@/domain/billing/billing-repository";
 import type { SessionStore } from "@/domain/auth/session-store";
 import { SingleFlightRefreshGuard } from "@/application/auth/single-flight-refresh-guard";
 import { env } from "@/shared/config/env";
@@ -41,6 +41,20 @@ export class HttpBillingRepository implements BillingRepository {
       invoices: historyResponse.data.items.map(toInvoice),
       profile: toBillingProfile(profileResponse.data),
     };
+  }
+
+  async createCheckoutSession(input: CreateCheckoutSessionInput): Promise<{ checkoutUrl: string }> {
+    const response = await this.client.post<CheckoutSessionDto>(
+      "/stripe/checkout-session",
+      {
+        plan: input.plan,
+        success_url: input.successUrl,
+        cancel_url: input.cancelUrl,
+      },
+      { headers: { "Idempotency-Key": input.idempotencyKey } },
+    );
+
+    return { checkoutUrl: response.data.checkout_url };
   }
 
   private installInterceptors() {
@@ -94,6 +108,7 @@ type InvoiceDto = {
   date?: string | null;
 };
 type BillingProfileDto = { payment_method_snapshot?: { masked_display?: string | null } | null };
+type CheckoutSessionDto = { checkout_url: string };
 
 function toSubscription(dto: SubscriptionDto): BillingSubscription {
   return {
