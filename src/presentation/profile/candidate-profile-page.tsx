@@ -49,6 +49,7 @@ import { useAuthSession } from "@/presentation/auth/use-auth-session";
 import type { AuthSessionUseCases } from "@/presentation/auth/use-auth-session";
 import { createProtectedAssetUrl, revokeProtectedAssetUrl } from "@/presentation/auth/protected-asset-url";
 import { ChangePasswordForm } from "./change-password-form";
+import { ProCheckoutFlow } from "./pro-checkout-flow";
 
 const remotePreferenceLabels: Record<RemotePreference, string> = {
   remote: "Télétravail",
@@ -878,6 +879,11 @@ export function CandidateProfilePanel({
             {activeTab === "#subscription" ? (
               <section id="subscription" className="space-y-6 scroll-mt-24">
                 {billingError ? <p className="rounded-card border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{billingError}</p> : null}
+                <ProCheckoutFlow
+                  billingOverview={billingOverview}
+                  onOverviewChange={setBillingOverview}
+                  services={services}
+                />
                 <div className="rounded-card border border-primary/15 bg-card p-card shadow-panel sm:p-6">
                   <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-4">

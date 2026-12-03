@@ -1,4 +1,4 @@
-import type { BillingRepository } from "@/domain/billing/billing-repository";
+import type { BillingRepository, CreateCheckoutSessionInput } from "@/domain/billing/billing-repository";
 import type { BillingOverview } from "@/domain/billing/billing-overview";
 
 export class FakeBillingRepository implements BillingRepository {
@@ -8,5 +8,10 @@ export class FakeBillingRepository implements BillingRepository {
       invoices: [],
       profile: null,
     };
+  }
+
+  async createCheckoutSession(input: CreateCheckoutSessionInput): Promise<{ checkoutUrl: string }> {
+    void input;
+    return { checkoutUrl: "https://checkout.stripe.test/session" };
   }
 }
