@@ -1,15 +1,17 @@
-name: Vercel Feature Preview
+name: Vercel Develop Preview
 
 on:
   push:
-    branches-ignore:
-      - main
+    branches:
       - develop
   workflow_dispatch:
 
 permissions:
   contents: read
   deployments: write
+
+env:
+  VERCEL_CLI_VERSION: 68.5.0
 
 concurrency:
   group: vercel-preview-${{ github.ref }}
@@ -23,16 +25,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.12.4
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: pnpm
@@ -53,44 +55,44 @@ jobs:
         run: pnpm build
 
   deploy:
-    # Temporary JOB-162 bypass while backend audit deployments are in flight.
-    # Remove this condition when the backend preview access is restored.
-    if: ${{ github.ref != 'refs/heads/feature/job-162-atlas-implementer-le-parcours-profile' }}
-    name: deploy feature preview
+    name: deploy develop preview
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
+    environment: preview
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.12.4
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: pnpm
 
-      - name: Sync Vercel project settings
-        run: node .github/scripts/sync-vercel-project-settings.mjs
+      - name: Validate preview branch name
+        run: |
+          case "$GITHUB_REF_NAME" in
+            develop) ;;
+            *)
+              echo "Unsupported Preview branch name: $GITHUB_REF_NAME" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Pull Vercel Preview environment for develop
+        run: pnpm dlx vercel@${VERCEL_CLI_VERSION} pull --yes --environment=preview --git-branch=develop
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      - name: Pull Vercel preview environment
-        run: pnpm dlx vercel@latest pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
 
       - name: Resolve matching backend preview
         id: backend
@@ -109,11 +111,9 @@ jobs:
             echo "Health check: $health_url"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
-          PREVIEW_BACKEND_FALLBACK_AFTER_ATTEMPTS: 3
-          PREVIEW_BACKEND_FALLBACK_BRANCH: develop
-          PREVIEW_BACKEND_FALLBACK_TARGET: develop
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
 
       - name: Wait for matching backend preview
         run: node .github/scripts/wait-for-preview-backend.mjs
@@ -121,16 +121,25 @@ jobs:
           PREVIEW_BACKEND_URL: ${{ steps.backend.outputs.origin }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
-      - name: Deploy branch preview
+      - name: Build Vercel Preview artifact
+        run: pnpm dlx vercel@${VERCEL_CLI_VERSION} build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+
+      - name: Deploy prebuilt Preview artifact
         id: deploy
         run: |
-          deployment_url="$(pnpm dlx vercel@latest deploy --target=preview --yes --token=${{ secrets.VERCEL_TOKEN }} --build-env NEXT_PUBLIC_API_BASE_URL=${{ steps.backend.outputs.api_base_url }} --env NEXT_PUBLIC_API_BASE_URL=${{ steps.backend.outputs.api_base_url }} --meta githubCommitRef=${GITHUB_REF_NAME} --meta githubCommitSha=${GITHUB_SHA} --meta backendPreviewUrl=${{ steps.backend.outputs.origin }})"
+          deployment_url="$(pnpm dlx vercel@${VERCEL_CLI_VERSION} deploy --prebuilt --yes --meta githubCommitRef=${GITHUB_REF_NAME} --meta githubCommitSha=${GITHUB_SHA} --meta backendPreviewUrl=${{ steps.backend.outputs.origin }})"
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
-          echo "Feature preview deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Develop Preview deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
           echo "NEXT_PUBLIC_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}" >> "$GITHUB_STEP_SUMMARY"
         env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
 
       - name: Verify backend CORS for frontend preview
         run: node .github/scripts/verify-preview-cors.mjs

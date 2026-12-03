@@ -6,91 +6,125 @@ on:
       - develop
     types:
       - closed
-  workflow_dispatch:
-    inputs:
-      branch:
-        description: Feature branch to clean up
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: vercel-preview-cleanup-${{ github.event.pull_request.head.ref || inputs.branch }}
+  group: vercel-preview-cleanup-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
   cleanup:
-    name: remove branch preview deployments
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    name: remove merged Preview deployments
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
+    environment: preview-cleanup
 
     steps:
-      - name: Resolve branch
-        id: branch
-        run: |
-          branch="${{ github.event.pull_request.head.ref || inputs.branch }}"
-          echo "name=$branch" >> "$GITHUB_OUTPUT"
-          echo "Cleaning Vercel preview deployments for branch: $branch" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: List deployments for branch
-        id: deployments
-        run: |
-          encoded_branch="$(node -e "console.log(encodeURIComponent(process.argv[1]))" "${{ steps.branch.outputs.name }}")"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $VERCEL_TOKEN" \
-            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&branch=$encoded_branch&target=preview&limit=100" \
-            --output deployments.json
-          count="$(jq '.deployments | length' deployments.json)"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-          echo "Found $count preview deployment(s)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate official repository and branch
+        run: node .github/scripts/validate-preview-cleanup.mjs
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          CLEANUP_BRANCH: ${{ github.event.pull_request.head.ref }}
+          CLEANUP_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          CLEANUP_BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
 
-      - name: Delete deployments
-        if: steps.deployments.outputs.count != '0'
+      - name: Validate cleanup configuration
         run: |
-          jq -r '.deployments[].uid' deployments.json | while read -r deployment_id; do
-            curl --fail --silent --show-error \
-              --request DELETE \
-              --header "Authorization: Bearer $VERCEL_TOKEN" \
-              "https://api.vercel.com/v13/deployments/$deployment_id?teamId=$VERCEL_ORG_ID"
-            echo "Deleted deployment $deployment_id" >> "$GITHUB_STEP_SUMMARY"
-          done
+          test -n "${VERCEL_ORG_ID:-}" || { echo "Missing VERCEL_ORG_ID" >&2; exit 1; }
+          test -n "${VERCEL_FRONTEND_PROJECT_ID:-}" || { echo "Missing VERCEL_FRONTEND_PROJECT_ID" >&2; exit 1; }
+          test -n "${VERCEL_BACKEND_PROJECT_ID:-}" || { echo "Missing VERCEL_BACKEND_PROJECT_ID" >&2; exit 1; }
+          test -n "${VERCEL_CLEANUP_TOKEN:-}" || { echo "Missing VERCEL_CLEANUP_TOKEN" >&2; exit 1; }
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_CLEANUP_TOKEN: ${{ secrets.VERCEL_CLEANUP_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_FRONTEND_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID }}
 
-      - name: List backend deployments for branch
-        id: backend_deployments
+      - name: List frontend Preview deployments
         run: |
-          encoded_branch="$(node -e "console.log(encodeURIComponent(process.argv[1]))" "${{ steps.branch.outputs.name }}")"
-          curl --fail --silent --show-error \
-            --header "Authorization: Bearer $VERCEL_TOKEN" \
-            "https://api.vercel.com/v6/deployments?projectId=$VERCEL_BACKEND_PROJECT_ID&teamId=$VERCEL_ORG_ID&branch=$encoded_branch&target=preview&limit=100" \
+          curl --fail --silent --show-error --get \
+            --header "Authorization: Bearer $VERCEL_CLEANUP_TOKEN" \
+            "https://api.vercel.com/v6/deployments" \
+            --data-urlencode "projectId=$VERCEL_FRONTEND_PROJECT_ID" \
+            --data-urlencode "teamId=$VERCEL_ORG_ID" \
+            --data-urlencode "branch=$CLEANUP_BRANCH" \
+            --data-urlencode "target=preview" \
+            --data-urlencode "limit=100" \
+            --output frontend-deployments.json
+          node .github/scripts/select-preview-deployments.mjs \
+            frontend-deployments.json \
+            "$VERCEL_FRONTEND_PROJECT_ID" \
+            "$CLEANUP_BRANCH" \
+            frontend-cleanup-plan.json
+        env:
+          CLEANUP_BRANCH: ${{ github.event.pull_request.head.ref }}
+          VERCEL_CLEANUP_TOKEN: ${{ secrets.VERCEL_CLEANUP_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_FRONTEND_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+
+      - name: List backend Preview deployments
+        run: |
+          curl --fail --silent --show-error --get \
+            --header "Authorization: Bearer $VERCEL_CLEANUP_TOKEN" \
+            "https://api.vercel.com/v6/deployments" \
+            --data-urlencode "projectId=$VERCEL_BACKEND_PROJECT_ID" \
+            --data-urlencode "teamId=$VERCEL_ORG_ID" \
+            --data-urlencode "branch=$CLEANUP_BRANCH" \
+            --data-urlencode "target=preview" \
+            --data-urlencode "limit=100" \
             --output backend-deployments.json
-          count="$(jq '.deployments | length' backend-deployments.json)"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-          echo "Found $count backend preview deployment(s)." >> "$GITHUB_STEP_SUMMARY"
+          node .github/scripts/select-preview-deployments.mjs \
+            backend-deployments.json \
+            "$VERCEL_BACKEND_PROJECT_ID" \
+            "$CLEANUP_BRANCH" \
+            backend-cleanup-plan.json
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          CLEANUP_BRANCH: ${{ github.event.pull_request.head.ref }}
+          VERCEL_CLEANUP_TOKEN: ${{ secrets.VERCEL_CLEANUP_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID }}
 
-      - name: Delete backend deployments
-        if: steps.backend_deployments.outputs.count != '0'
+      - name: Preview cleanup plan
         run: |
-          jq -r '.deployments[].uid' backend-deployments.json | while read -r deployment_id; do
+          frontend_count="$(jq '.deployments | length' frontend-cleanup-plan.json)"
+          backend_count="$(jq '.deployments | length' backend-cleanup-plan.json)"
+          echo "Preview cleanup plan prepared: ${frontend_count} frontend and ${backend_count} backend deployment(s)."
+          {
+            echo "### Preview cleanup plan"
+            echo "Branch: validated repository branch"
+            echo "Frontend Preview deployments selected: ${frontend_count}"
+            echo "Backend Preview deployments selected: ${backend_count}"
+            echo "Production deployments selected: 0"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete selected frontend Preview deployments
+        if: success()
+        run: |
+          while IFS= read -r deployment_id; do
             curl --fail --silent --show-error \
               --request DELETE \
-              --header "Authorization: Bearer $VERCEL_TOKEN" \
-              "https://api.vercel.com/v13/deployments/$deployment_id?teamId=$VERCEL_ORG_ID"
-            echo "Deleted backend deployment $deployment_id" >> "$GITHUB_STEP_SUMMARY"
-          done
+              --header "Authorization: Bearer $VERCEL_CLEANUP_TOKEN" \
+              "https://api.vercel.com/v13/deployments/${deployment_id}?teamId=${VERCEL_ORG_ID}"
+          done < <(jq -r '.deployments[].uid' frontend-cleanup-plan.json)
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_CLEANUP_TOKEN: ${{ secrets.VERCEL_CLEANUP_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+
+      - name: Delete selected backend Preview deployments
+        if: success()
+        run: |
+          while IFS= read -r deployment_id; do
+            curl --fail --silent --show-error \
+              --request DELETE \
+              --header "Authorization: Bearer $VERCEL_CLEANUP_TOKEN" \
+              "https://api.vercel.com/v13/deployments/${deployment_id}?teamId=${VERCEL_ORG_ID}"
+          done < <(jq -r '.deployments[].uid' backend-cleanup-plan.json)
+        env:
+          VERCEL_CLEANUP_TOKEN: ${{ secrets.VERCEL_CLEANUP_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}

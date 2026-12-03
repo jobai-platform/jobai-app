@@ -388,6 +388,24 @@ describe("createAuthUseCases", () => {
       });
     });
 
+    it("does not log session or token data while booting", async () => {
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+      try {
+        store.saveSession(mockSession);
+        repository.me.mockResolvedValue(refreshedSession.user);
+        await services.bootSession();
+
+        store.saveSession({ ...mockSession, accessToken: "" });
+        repository.refresh.mockResolvedValue(refreshedSession);
+        await services.bootSession();
+
+        expect(logSpy).not.toHaveBeenCalled();
+      } finally {
+        logSpy.mockRestore();
+      }
+    });
+
     it("refreshes a restored session when its access token is no longer in memory", async () => {
       store.saveSession({ ...mockSession, accessToken: "" });
       repository.refresh.mockResolvedValue(refreshedSession);
