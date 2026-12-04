@@ -1,3 +1,8 @@
+# Prometheus scope: production deployment only, after the repository checks pass.
+# Argus controls: immutable action references, fixed Vercel CLI, read-only GitHub
+# permissions, protected production environment, and no token in CLI arguments.
+# Not covered here: Vercel dashboard permissions, secret rotation, and deployment
+# approval policy configuration; those remain administrative controls.
 name: Vercel Production
 
 on:
@@ -8,7 +13,9 @@ on:
 
 permissions:
   contents: read
-  deployments: write
+
+env:
+  VERCEL_CLI_VERSION: 68.5.0
 
 concurrency:
   group: vercel-production-${{ github.ref }}
@@ -22,16 +29,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.12.4
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: pnpm
@@ -54,44 +61,43 @@ jobs:
   deploy:
     name: deploy production
     needs: check
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Production can only be reached from main and remains subject to the
+    # repository's protected production environment approval policy.
+    environment: production
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.12.4
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: pnpm
 
-      - name: Sync Vercel project settings
-        run: node .github/scripts/sync-vercel-project-settings.mjs
+      - name: Pull Vercel environment
+        run: pnpm dlx vercel@${VERCEL_CLI_VERSION} pull --yes --environment=production
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      - name: Pull Vercel environment
-        run: pnpm dlx vercel@latest pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-        env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       - name: Deploy
         id: deploy
         run: |
-          deployment_url="$(pnpm dlx vercel@latest deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }})"
+          deployment_url="$(pnpm dlx vercel@${VERCEL_CLI_VERSION} deploy --prod --yes)"
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
           echo "Production deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
