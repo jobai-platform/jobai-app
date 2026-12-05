@@ -6,21 +6,63 @@ export async function verifyPreviewCors({
   frontendPreviewUrl,
 } = {}) {
   if (!backendOrigin || !apiBaseUrl || !frontendPreviewUrl || !bypassSecret) {
-    throw new Error(
-      "Missing PREVIEW_BACKEND_ORIGIN, PREVIEW_API_BASE_URL, FRONTEND_PREVIEW_URL or VERCEL_AUTOMATION_BYPASS_SECRET.",
-    );
+    throw new Error("Missing Preview verification configuration.");
   }
 
-  const frontendOrigin = new URL(frontendPreviewUrl).origin;
-  const healthUrl = new URL("/health", backendOrigin).toString();
-  const usersMeUrl = new URL("users/me", `${apiBaseUrl.replace(/\/+$/g, "")}/`).toString();
+  const frontendUrl = parseSafePreviewUrl(frontendPreviewUrl);
+  const backendUrl = parseSafePreviewUrl(backendOrigin);
+  const apiUrl = parseSafePreviewUrl(apiBaseUrl);
+  const frontendOrigin = frontendUrl.origin;
+  const healthUrl = new URL("/health", backendUrl).toString();
+  const usersMeUrl = new URL("users/me", `${apiUrl.toString().replace(/\/+$/g, "")}/`).toString();
 
   await verifyHealth(healthUrl, bypassSecret, fetchImpl);
   await verifyApiCors({ bypassSecret, fetchImpl, frontendOrigin, usersMeUrl });
 
-  console.log(`Verified preview backend health: ${healthUrl}`);
-  console.log(`Verified preview CORS origin: ${frontendOrigin}`);
-  console.log(`Verified preview API route: ${usersMeUrl}`);
+  console.log("Verified Preview backend health.");
+  console.log("Verified Preview CORS origin.");
+  console.log("Verified Preview API route.");
+}
+
+const SENSITIVE_QUERY_KEY =
+  /token|secret|signature|^sig$|auth|api[_-]?key|^key$|credential/i;
+
+function parseSafePreviewUrl(value) {
+  let url;
+
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("Invalid Preview URL.");
+  }
+
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    !url.hostname ||
+    !url.pathname ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    [...url.searchParams.keys()].some((key) => {
+      let decodedKey = key;
+
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const nextKey = decodeURIComponent(decodedKey);
+          if (nextKey === decodedKey) break;
+          decodedKey = nextKey;
+        } catch {
+          break;
+        }
+      }
+
+      return SENSITIVE_QUERY_KEY.test(decodedKey);
+    })
+  ) {
+    throw new Error("Invalid Preview URL.");
+  }
+
+  return url;
 }
 
 async function verifyHealth(url, protectionBypass, fetchImpl) {
@@ -31,7 +73,7 @@ async function verifyHealth(url, protectionBypass, fetchImpl) {
     signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) {
-    throw new Error(`Backend health failed: ${response.status} ${response.statusText}`);
+    throw new Error(`Backend health failed: ${response.status}`);
   }
 }
 
@@ -53,37 +95,18 @@ async function verifyApiCors({
   });
 
   if (!response.ok) {
-    const responseBody = await response.text();
-    const allowOrigin = response.headers.get("access-control-allow-origin") ?? "<missing>";
-    const allowCredentials =
-      response.headers.get("access-control-allow-credentials") ?? "<missing>";
-
-    throw new Error(
-      [
-        `CORS preflight failed: ${response.status} ${response.statusText}.`,
-        `Frontend origin sent: ${frontendOrigin}.`,
-        `Backend endpoint: ${usersMeUrl}.`,
-        `Response body: ${responseBody || "<empty>"}.`,
-        `Access-Control-Allow-Origin: ${allowOrigin}.`,
-        `Access-Control-Allow-Credentials: ${allowCredentials}.`,
-        `Configure backend CORS_ALLOW_ORIGINS with the exact frontend origin and redeploy the backend.`,
-      ].join(" "),
-    );
+    throw new Error(`CORS preflight failed: ${response.status}.`);
   }
 
   const allowOrigin = response.headers.get("access-control-allow-origin");
   const allowCredentials = response.headers.get("access-control-allow-credentials");
 
   if (allowOrigin !== frontendOrigin) {
-    throw new Error(
-      `CORS origin mismatch. Expected ${frontendOrigin}, received ${allowOrigin ?? "<missing>"}.`,
-    );
+    throw new Error("CORS origin mismatch.");
   }
 
   if (allowCredentials !== "true") {
-    throw new Error(
-      `CORS credentials mismatch. Expected true, received ${allowCredentials ?? "<missing>"}.`,
-    );
+    throw new Error("CORS credentials mismatch.");
   }
 }
 

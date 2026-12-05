@@ -5,6 +5,17 @@ on:
     branches:
       - develop
   workflow_dispatch:
+    inputs:
+      preview_ref:
+        description: Approved Preview branch for JOB-162
+        required: true
+        type: string
+        default: feature/job-162-atlas-implementer-le-parcours-profile-pro
+      preview_sha:
+        description: Approved Preview commit for JOB-162
+        required: true
+        type: string
+        default: a20e37750da580a18ad51d2ef4db9eb3ef385801
 
 permissions:
   contents: read
@@ -17,14 +28,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate-manual-preview:
+    name: validate approved manual Preview target
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Validate exact Preview ref and SHA
+        env:
+          PREVIEW_REF: ${{ inputs.preview_ref }}
+          PREVIEW_SHA: ${{ inputs.preview_sha }}
+        run: |
+          set -euo pipefail
+
+          expected_ref='feature/job-162-atlas-implementer-le-parcours-profile-pro'
+          expected_sha='a20e37750da580a18ad51d2ef4db9eb3ef385801'
+
+          if [[ "$PREVIEW_REF" != "$expected_ref" ]]; then
+            echo 'Unsupported manual Preview ref.' >&2
+            exit 1
+          fi
+
+          if [[ "$PREVIEW_SHA" != "$expected_sha" ]]; then
+            echo 'Unsupported manual Preview SHA.' >&2
+            exit 1
+          fi
+
   check:
     name: lint, typecheck, test, build
+    needs: validate-manual-preview
+    if: >-
+      always() &&
+      (github.event_name == 'push' || needs.validate-manual-preview.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
-      - name: Checkout
+      - name: Checkout push commit
+        if: github.event_name == 'push'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Checkout approved manual commit
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.preview_sha }}
+          persist-credentials: false
+
+      - name: Verify checked revision
+        env:
+          PREVIEW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
+          PREVIEW_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          checked_sha="$(git rev-parse HEAD)"
+          test "$checked_sha" = "$PREVIEW_SHA"
+
+          remote_sha="$(git ls-remote origin "refs/heads/$PREVIEW_REF" | awk '{print $1}')"
+          test -n "$remote_sha"
+          test "$remote_sha" = "$PREVIEW_SHA"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -55,15 +122,46 @@ jobs:
 
   deploy:
     name: deploy develop preview
-    needs: check
-    if: github.ref == 'refs/heads/develop'
+    needs:
+      - validate-manual-preview
+      - check
+    if: >-
+      always() &&
+      needs.check.result == 'success' &&
+      (github.event_name == 'push' || needs.validate-manual-preview.result == 'success') &&
+      (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: preview
 
     steps:
-      - name: Checkout
+      - name: Checkout push commit
+        if: github.event_name == 'push'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Checkout approved manual commit
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.preview_sha }}
+          persist-credentials: false
+
+      - name: Verify checked revision before Vercel
+        env:
+          PREVIEW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
+          PREVIEW_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          checked_sha="$(git rev-parse HEAD)"
+          test "$checked_sha" = "$PREVIEW_SHA"
+
+          remote_sha="$(git ls-remote origin "refs/heads/$PREVIEW_REF" | awk '{print $1}')"
+          test -n "$remote_sha"
+          test "$remote_sha" = "$PREVIEW_SHA"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -79,17 +177,31 @@ jobs:
 
       - name: Validate preview branch name
         run: |
+          set -euo pipefail
+
           case "$GITHUB_REF_NAME" in
             develop) ;;
             *)
-              echo "Unsupported Preview branch name: $GITHUB_REF_NAME" >&2
-              exit 1
+              if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]]; then
+                echo "Unsupported Preview branch name: $GITHUB_REF_NAME" >&2
+                exit 1
+              fi
               ;;
           esac
 
-      - name: Pull Vercel Preview environment for develop
-        run: pnpm dlx vercel@${VERCEL_CLI_VERSION} pull --yes --environment=preview --git-branch=develop
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            test "$PREVIEW_REF" = 'feature/job-162-atlas-implementer-le-parcours-profile-pro'
+            test "$PREVIEW_SHA" = 'a20e37750da580a18ad51d2ef4db9eb3ef385801'
+          fi
+
         env:
+          PREVIEW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
+          PREVIEW_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_sha || github.sha }}
+
+      - name: Pull Vercel Preview environment
+        run: pnpm dlx vercel@${VERCEL_CLI_VERSION} pull --yes --environment=preview --git-branch="$PREVIEW_REF"
+        env:
+          PREVIEW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
@@ -111,6 +223,7 @@ jobs:
             echo "Health check: $health_url"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
+          PREVIEW_BACKEND_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_BACKEND_PROJECT_ID: ${{ vars.VERCEL_BACKEND_PROJECT_ID || 'prj_Jgdt0vJdXI8Tk2kka5JMbxvXqKgK' }}
@@ -132,11 +245,18 @@ jobs:
       - name: Deploy prebuilt Preview artifact
         id: deploy
         run: |
-          deployment_url="$(pnpm dlx vercel@${VERCEL_CLI_VERSION} deploy --prebuilt --yes --meta githubCommitRef=${GITHUB_REF_NAME} --meta githubCommitSha=${GITHUB_SHA} --meta backendPreviewUrl=${{ steps.backend.outputs.origin }})"
+          deployment_url="$(pnpm dlx vercel@${VERCEL_CLI_VERSION} deploy --prebuilt --yes \
+            --meta "githubCommitRef=$PREVIEW_REF" \
+            --meta "githubCommitSha=$PREVIEW_SHA" \
+            --meta "backendPreviewUrl=$BACKEND_PREVIEW_URL")"
           echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
-          echo "Develop Preview deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
-          echo "NEXT_PUBLIC_API_BASE_URL: ${{ steps.backend.outputs.api_base_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview deployment: $deployment_url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview branch: $PREVIEW_REF" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview commit: $PREVIEW_SHA" >> "$GITHUB_STEP_SUMMARY"
         env:
+          BACKEND_PREVIEW_URL: ${{ steps.backend.outputs.origin }}
+          PREVIEW_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_ref || github.ref_name }}
+          PREVIEW_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.preview_sha || github.sha }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
