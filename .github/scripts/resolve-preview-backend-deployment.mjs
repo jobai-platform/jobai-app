@@ -22,8 +22,6 @@ export async function resolveReadyBackendDeploymentOrigin({
     throw new Error("Missing Vercel backend project, team or token for deployment resolution.");
   }
 
-  let lastState = "not checked";
-
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const deployments = await listDeployments({
       branchName,
@@ -37,13 +35,11 @@ export async function resolveReadyBackendDeploymentOrigin({
     const failedDeployment = deployments.find((deployment) => deployment.state === "ERROR");
 
     if (readyDeployment) {
-      return `https://${readyDeployment.url}`;
+      return toSafePreviewOrigin(readyDeployment.url);
     }
 
     if (failedDeployment) {
-      throw new Error(
-        `Latest backend preview deployment for branch ${branchName} failed: ${failedDeployment.inspectorUrl ?? failedDeployment.id}`,
-      );
+      throw new Error("Backend Preview deployment failed.");
     }
 
     if (
@@ -62,20 +58,12 @@ export async function resolveReadyBackendDeploymentOrigin({
       const readyFallback = fallbackDeployments.find((deployment) => deployment.state === "READY");
 
       if (readyFallback) {
-        console.error(
-          `::warning::No backend preview deployment exists for branch ${branchName}. Using ${fallbackBranchName} backend deployment ${readyFallback.url}.`,
-        );
-        return `https://${readyFallback.url}`;
+        console.warn("Configured fallback Preview deployment selected.");
+        return toSafePreviewOrigin(readyFallback.url);
       }
     }
 
-    lastState = deployments.length > 0
-      ? deployments.map((deployment) => `${deployment.url}:${deployment.state}`).join(", ")
-      : "no deployments found";
-
-    console.error(
-      `Backend preview deployment not ready (${attempt}/${maxAttempts}) for branch ${branchName}: ${lastState}`,
-    );
+    console.error(`Backend Preview deployment not ready (${attempt}/${maxAttempts}).`);
 
     if (attempt < maxAttempts) {
       await new Promise((resolve) => setTimeout(resolve, intervalMs));
@@ -83,8 +71,25 @@ export async function resolveReadyBackendDeploymentOrigin({
   }
 
   throw new Error(
-    `No READY backend preview deployment found for branch ${branchName}. Last state: ${lastState}. Frontend preview deployment is intentionally blocked to avoid calling staging or production by accident.`,
+    "No READY backend Preview deployment found. Frontend Preview deployment is blocked.",
   );
+}
+
+function toSafePreviewOrigin(deploymentUrl) {
+  try {
+    const candidate = deploymentUrl.startsWith("http")
+      ? deploymentUrl
+      : `https://${deploymentUrl}`;
+    const url = new URL(candidate);
+
+    if (url.username || url.password || url.search || url.hash) {
+      throw new Error("sensitive deployment URL");
+    }
+
+    return url.origin;
+  } catch {
+    throw new Error("Invalid Preview deployment URL.");
+  }
 }
 
 async function listDeployments({ branchName, fetchImpl, projectId, target, teamId, token }) {
@@ -103,8 +108,7 @@ async function listDeployments({ branchName, fetchImpl, projectId, target, teamI
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Failed to list backend deployments: ${response.status} ${body}`);
+    throw new Error(`Failed to list backend deployments: ${response.status}`);
   }
 
   const payload = await response.json();
