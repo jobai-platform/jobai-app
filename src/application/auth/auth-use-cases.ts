@@ -114,11 +114,8 @@ export function createAuthUseCases(
         if (session.accessToken) {
           const user = await authRepository.me();
           sessionStore.saveSession({ ...session, user });
-          console.log('Session User', user);
           return user;
         }
-
-        console.log(`Session Access Token: ${session.accessToken}`);
 
         const refreshedSession = await authRepository.refresh(session.refreshToken);
         sessionStore.saveSession(refreshedSession);
