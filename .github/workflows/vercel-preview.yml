@@ -12,9 +12,6 @@ permissions:
 env:
   VERCEL_CLI_VERSION: 68.5.0
 
-env:
-  VERCEL_CLI_VERSION: 68.5.0
-
 concurrency:
   group: vercel-preview-${{ github.ref }}
   cancel-in-progress: true
