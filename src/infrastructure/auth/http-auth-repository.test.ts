@@ -3,6 +3,7 @@ import MockAdapter from "axios-mock-adapter";
 import { describe, expect, it, vi } from "vitest";
 import {
   AuthError,
+  ForbiddenError,
   InvalidTokenError,
   SessionExpiredError,
 } from "@/domain/auth/auth-errors";
@@ -283,7 +284,7 @@ describe("HttpAuthRepository", () => {
 
   it("patches the current user profile payload", async () => {
     const { mock, repository } = createHarness();
-    mock.onPatch("/users/candidate-1").reply(200, session.user);
+    mock.onPatch("/users/me").reply(200, session.user);
 
     await expect(
       repository.updateUser("candidate-1", {
@@ -298,6 +299,18 @@ describe("HttpAuthRepository", () => {
       last_name: "Candidate",
       username: "updated-candidate",
     });
+  });
+
+  it("maps a forbidden self-update response to ForbiddenError", async () => {
+    const { mock, repository } = createHarness();
+    mock.onPatch("/users/me").reply(403, {
+      code: "insufficient_permissions",
+      detail: "Insufficient permissions",
+    });
+
+    await expect(
+      repository.updateUser("candidate-1", { last_name: "Candidate" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("uploads the avatar and refreshes the current user", async () => {

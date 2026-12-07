@@ -261,8 +261,9 @@ export class HttpAuthRepository implements AuthRepository {
   }
 
   async updateUser(userId: string, input: UpdateUserInput): Promise<AuthUser> {
+    void userId;
     try {
-      const response = await this.client.patch<AuthUser>(`/users/${userId}`, input);
+      const response = await this.client.patch<AuthUser>("/users/me", input);
       return response.data;
     } catch (error) {
       throw toAuthError(error);
